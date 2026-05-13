@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: #FFFFFF;
+    color: #1A1A1A;
+    font-family: 'DM Sans', system-ui, sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: rgba(190, 17, 44, 0.28);
+    color: #1A1A1A;
+  }
+}
+
+@layer utilities {
+  .tap-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-luxe border border-gray-200 bg-romz-gray-bg transition-all duration-200 ease-luxe hover:border-romz-red;
+  }
+  .chip {
+    @apply inline-flex items-center gap-2 rounded-full border border-romz-red/20 bg-romz-red/5 px-3 py-1.5 font-mono text-xs uppercase tracking-[0.18em] text-romz-text-dark;
+  }
+  .btn {
+    @apply tap-target inline-flex items-center justify-center rounded-full px-5 py-3 font-body text-sm font-semibold tracking-tight transition-all duration-200 ease-luxe hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-romz-red/80 focus-visible:ring-offset-2 focus-visible:ring-offset-romz-white;
+  }
+  .btn-blue {
+    @apply btn backdrop-blur-md bg-romz-red text-white hover:bg-romz-red-dark drop-shadow-sm;
+  }
+  .btn-ghost {
+    @apply btn border border-transparent bg-transparent text-romz-text-dark hover:bg-romz-red/5 hover:text-romz-red;
+  }
+  .btn-outline-blue {
+    @apply btn border border-romz-red bg-romz-white text-romz-red hover:bg-romz-red-dark hover:text-white;
+  }
+}

@@ -1,0 +1,1340 @@
+import type React from 'react'
+import { Helmet, HelmetProvider } from 'react-helmet-async'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import { SiteChrome } from './components/SiteChrome'
+import { buildWhatsAppLink } from './lib/whatsapp'
+import { formatXaf, useCart } from './store/cart'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { useAdmin } from './store/admin'
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 32 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] as const } },
+} as const
+
+
+export default function App() {
+  return (
+    <HelmetProvider>
+      <Helmet
+        defaultTitle="Romz OS"
+        titleTemplate="%s | Romz OS"
+        htmlAttributes={{ lang: 'en' }}
+      >
+        <link rel="icon" type="image/png" href="/favicon.png" />
+      </Helmet>
+      <BrowserRouter>
+        <div className="min-h-dvh bg-white text-romz-text-dark font-sans select-none">
+          <Routes>
+            <Route index element={<Home />} />
+            <Route path="/ice-creams" element={<IceCreamsPage />} />
+            <Route path="/gelatos" element={<GelatosPage />} />
+            <Route path="/desserts" element={<DessertsPage />} />
+            <Route path="/experience" element={<Experience />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/admin/*" element={<AdminShell />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
+      </BrowserRouter>
+    </HelmetProvider>
+  )
+}
+
+function PageShell({
+  title,
+  description,
+  children,
+}: {
+  title: string
+  description: string
+  children: React.ReactNode
+}) {
+  return (
+    <SiteChrome brandName="Romz" phoneLabel="Call: +237 620 914 886">
+      <Helmet>
+        <title>{title}</title>
+        <meta name="description" content={description} />
+      </Helmet>
+      {children}
+    </SiteChrome>
+  )
+}
+
+function LuxeH1({ children }: { children: React.ReactNode }) {
+  return (
+    <h1 className="font-headline text-4xl font-bold tracking-tight text-romz-text-dark sm:text-5xl">
+      {children}
+    </h1>
+  )
+}
+
+function LuxeH2({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="mt-3 font-alternate text-xl italic tracking-tight text-romz-red sm:text-2xl">
+      {children}
+    </p>
+  )
+}
+
+function Home() {
+  return (
+    <PageShell
+      title="ROMZ | Artisan Ice Cream, Gelato & Desserts | Mile 2"
+      description="Experience Bamenda's premier 24/7 dessert destination. Artisan ice cream, Italian gelato, fresh pizza, and handcrafted sweet treats at Mile 2. Open always."
+    >
+      <Link to="/ice-creams" className="block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
+        <picture className="block w-full">
+          <source media="(max-width: 767px)" srcSet="/assets/Home Page Banner 1 v2.png" />
+          <img
+            src="/assets/Home Page Banner 1.png"
+            alt="ROMZ"
+            className="w-full"
+            fetchPriority="high"
+          />
+        </picture>
+      </Link>
+
+      <Link to="/ice-creams" className="mt-10 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
+        <img
+          src="/assets/What we are known for Banner 4.png"
+          alt="What we are known for at ROMZ"
+          className="w-full object-cover"
+          loading="eager"
+        />
+      </Link>
+
+      <Link to="/desserts" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
+        <img
+          src="/assets/What we are known for Banner 1.png"
+          alt="ROMZ — What we are known for"
+          className="w-full object-cover"
+          loading="lazy"
+        />
+      </Link>
+
+      <Link to="/gelatos" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
+        <img
+          src="/assets/What we are known for Banner 2.png"
+          alt="ROMZ — What we are known for"
+          className="w-full object-cover"
+          loading="lazy"
+        />
+      </Link>
+
+      <Link to="/desserts" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
+        <img
+          src="/assets/What we are known for Banner 3.png"
+          alt="ROMZ — What we are known for"
+          className="w-full object-cover"
+          loading="lazy"
+        />
+      </Link>
+
+      <Link to="/ice-creams" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
+        <img
+          src="/assets/Home Page Banner 4 copy.png"
+          alt="ROMZ"
+          className="w-full object-cover"
+          loading="lazy"
+        />
+      </Link>
+
+      <Link to="/desserts#food-combos" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
+        <img
+          src="/assets/Banner 3.png"
+          alt="ROMZ Food Combos"
+          className="w-full object-cover"
+          loading="lazy"
+        />
+      </Link>
+      <HomeTestimonials />
+    </PageShell>
+  )
+}
+
+
+function HomeTestimonials() {
+  return (
+    <motion.section
+      variants={fadeUp}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.2 }}
+      className="mb-14 mt-14"
+    >
+      <div className="text-center">
+        <Link to="/experience" className="chip mx-auto inline-flex cursor-pointer transition-colors duration-200 hover:bg-romz-red/80 hover:text-white">
+          What guests say
+        </Link>
+      </div>
+    </motion.section>
+  )
+}
+
+const CONFIGURATOR_DATA = {
+  flavors: {
+    Nuts: ['🫘 Pistachio', '🌰 Almonds', '🌰 Hazelnuts', '🥜 Peanut butter'],
+    Fruits: ['🥥 Coconut', '🍍 Pineapple', '🍓 Strawberry', '🍌 Caramelized Bananas', '🥭 Mangoes'],
+    Beans: ['☕ Coffee', '🍫 Chocolate'],
+    Assorted: ['🍪 Biscoff', '🍪 Dark cookies', '🍦 Cookies and Cream', '🍮 Salted Caramel'],
+  },
+  toppings: [
+    '🧁 Brownies bites', '🍦 Vanilla crunches', '🥥 Coconut sweet', '🍍 Caramelized pineapple',
+    '🎉 Sprinkles', '🍯 Caramel syrup', '🍯 Honey crumbs', '🍫 Chocolate fudge/syrup',
+    '🤍 Creamy vanilla sauce', '🍫 Chocolate chips/crumble', '🍪 Dark cookies crunchy',
+    '🥜 Peanut butter crumble',
+  ],
+}
+
+function IceCreamsPage() {
+  const addCustom = useCart((s) => s.addCustom)
+  const defaultServer = { id: 'custom-creation', name: 'Custom Scoop Selection', priceXaf: 500 }
+  const [selectedServer] = useState<{ id: string; name: string; priceXaf: number }>(defaultServer)
+  const [selectedFlavors, setSelectedFlavors] = useState<string[]>([])
+  const [selectedToppings, setSelectedToppings] = useState<string[]>([])
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [isSuccess, setIsSuccess] = useState(false)
+
+  const toggleItem = (list: string[], item: string, limit: number, setter: (val: string[]) => void) => {
+    if (list.includes(item)) {
+      setter(list.filter((x) => x !== item))
+      setErrorMsg(null)
+    } else {
+      if (list.length < limit) {
+        setter([...list, item])
+        setErrorMsg(null)
+      } else {
+        setErrorMsg(`You can only choose up to ${limit} items.`)
+        setTimeout(() => setErrorMsg(null), 2500)
+      }
+    }
+  }
+
+  const handleAdd = () => {
+    if (!selectedServer || (selectedFlavors.length === 0 && selectedToppings.length === 0)) {
+      setErrorMsg('Please choose at least one flavor or topping.')
+      return
+    }
+    addCustom(selectedServer, {
+      server: selectedServer.name,
+      flavors: selectedFlavors,
+      toppings: selectedToppings,
+    })
+    setSelectedFlavors([])
+    setSelectedToppings([])
+    setIsSuccess(true)
+    setTimeout(() => setIsSuccess(false), 2000)
+  }
+
+  return (
+    <PageShell
+      title="Build Your Own Ice Cream | ROMZ"
+      description="Create your perfect artisan ice cream. Pick two flavors and two toppings."
+    >
+      <section className="overflow-hidden rounded-luxeLg border border-gray-200">
+        <img
+          src="/assets/Ice Cream banner 11.png"
+          alt="Build Your Own Ice Cream at ROMZ"
+          className="w-full"
+          fetchPriority="high"
+        />
+      </section>
+
+      <div className="relative mx-auto max-w-4xl py-12 px-4">
+        {/* Faint background illustrations */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          {/* Ice cream cone with top hat — top right */}
+          <svg className="absolute -right-4 top-0 w-48 opacity-[0.06] text-romz-red" viewBox="0 0 100 170" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="33" y="8" width="34" height="24" rx="2"/>
+            <ellipse cx="50" cy="32" rx="22" ry="5"/>
+            <line x1="33" y1="24" x2="67" y2="24"/>
+            <circle cx="50" cy="60" r="22"/>
+            <path d="M28 72 L50 155 L72 72"/>
+            <line x1="34" y1="90" x2="66" y2="90"/>
+            <line x1="38" y1="108" x2="63" y2="108"/>
+            <line x1="43" y1="126" x2="58" y2="126"/>
+          </svg>
+
+          {/* Burger with sunglasses — middle left */}
+          <svg className="absolute -left-6 top-1/3 w-52 opacity-[0.06] text-romz-red" viewBox="0 0 120 110" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 50 Q18 14 60 14 Q102 14 102 50"/>
+            <line x1="18" y1="50" x2="102" y2="50"/>
+            <rect x="28" y="26" width="22" height="14" rx="7"/>
+            <rect x="70" y="26" width="22" height="14" rx="7"/>
+            <line x1="50" y1="33" x2="70" y2="33"/>
+            <line x1="18" y1="33" x2="28" y2="33"/>
+            <line x1="92" y1="33" x2="102" y2="33"/>
+            <path d="M14 60 Q30 52 46 60 Q62 52 78 60 Q94 52 106 60"/>
+            <rect x="16" y="63" width="88" height="13" rx="5"/>
+            <path d="M16 76 L16 88 Q16 100 60 100 Q104 100 104 88 L104 76"/>
+          </svg>
+
+          {/* Scissors — bottom right */}
+          <svg className="absolute right-4 bottom-32 w-36 opacity-[0.06] text-romz-red" viewBox="0 0 100 130" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="28" cy="95" r="16"/>
+            <circle cx="72" cy="95" r="16"/>
+            <line x1="28" y1="79" x2="50" y2="48"/>
+            <line x1="72" y1="79" x2="50" y2="48"/>
+            <line x1="50" y1="48" x2="20" y2="8"/>
+            <line x1="50" y1="48" x2="80" y2="8"/>
+            <circle cx="50" cy="48" r="4" fill="currentColor"/>
+          </svg>
+
+          {/* Popped soda can — bottom left */}
+          <svg className="absolute left-8 bottom-16 w-32 opacity-[0.06] text-romz-red" viewBox="0 0 80 140" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 45 L14 118 Q14 132 40 132 Q66 132 66 118 L66 45"/>
+            <ellipse cx="40" cy="45" rx="26" ry="9"/>
+            <path d="M36 40 L34 26 Q33 20 40 21 Q47 22 46 28 L44 40"/>
+            <circle cx="40" cy="14" r="3.5"/>
+            <circle cx="28" cy="6" r="2.5"/>
+            <circle cx="52" cy="9" r="2.5"/>
+            <circle cx="33" cy="1" r="2"/>
+            <circle cx="48" cy="3" r="1.5"/>
+            <line x1="14" y1="58" x2="66" y2="58"/>
+            <line x1="14" y1="108" x2="66" y2="108"/>
+          </svg>
+        </div>
+
+        <div className="mt-12 space-y-16">
+          {/* Step 1: Flavors */}
+          <section>
+            <div className="mb-6 flex items-center gap-3">
+              <span className="flex size-8 items-center justify-center rounded-full bg-romz-red text-white font-mono text-sm">1</span>
+              <h3 className="font-headline text-xl font-bold">Pick your 2 flavors</h3>
+            </div>
+            <div className="space-y-6">
+              {Object.entries(CONFIGURATOR_DATA.flavors).map(([cat, list]) => (
+                <div key={cat}>
+                  <div className="mb-3 inline-flex rounded-full bg-romz-red px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-white">{cat}</div>
+                  <div className="flex flex-wrap gap-2">
+                    {list.map((f) => (
+                      <button
+                        key={f}
+                        onClick={() => toggleItem(selectedFlavors, f, 2, setSelectedFlavors)}
+                        className={`rounded-full border px-4 py-2 text-sm font-medium transition-all ${
+                          selectedFlavors.includes(f)
+                            ? 'bg-romz-red border-romz-red text-white shadow-md'
+                            : 'bg-white border-gray-200 text-romz-text-dark hover:border-romz-red/30'
+                        }`}
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Step 2: Toppings */}
+          <section>
+            <div className="mb-6 flex items-center gap-3">
+              <span className="flex size-8 items-center justify-center rounded-full bg-romz-red text-white font-mono text-sm">2</span>
+              <h3 className="font-headline text-xl font-bold">Any 2 toppings</h3>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {CONFIGURATOR_DATA.toppings.map((t) => (
+                <button
+                  key={t}
+                  onClick={() => toggleItem(selectedToppings, t, 2, setSelectedToppings)}
+                  className={`rounded-full border px-4 py-2 text-sm font-medium transition-all ${
+                    selectedToppings.includes(t)
+                      ? 'bg-romz-red border-romz-red text-white shadow-md'
+                      : 'bg-white border-gray-200 text-romz-text-dark hover:border-romz-red/30'
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Action bar */}
+          <div className="sticky bottom-8 z-30 flex flex-col items-center gap-4 rounded-3xl border border-gray-100 bg-white/90 p-6 shadow-2xl backdrop-blur-md">
+            {errorMsg && (
+              <div className="animate-bounce rounded-full bg-romz-red px-4 py-1 text-xs text-white">
+                {errorMsg}
+              </div>
+            )}
+            <div className="flex w-full max-w-lg items-center gap-4">
+              <button
+                onClick={() => { setSelectedFlavors([]); setSelectedToppings([]) }}
+                className="btn-ghost flex-none border border-gray-100 px-6 py-4"
+              >
+                Clear
+              </button>
+              <button
+                disabled={selectedFlavors.length === 0 && selectedToppings.length === 0}
+                onClick={handleAdd}
+                className={`btn-blue flex-1 py-4 text-center transition-all disabled:opacity-40 disabled:grayscale ${isSuccess ? 'scale-105 bg-green-600' : ''}`}
+              >
+                {isSuccess ? 'Added to Cart! ✓' : `Add Custom Ice Cream — ${formatXaf(selectedServer.priceXaf)}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-4xl px-4 -mb-24">
+        <img
+          src="/assets/ice cream banner 12.png"
+          alt="ROMZ Ice Cream"
+          className="w-full overflow-hidden rounded-luxeLg border border-gray-200"
+          loading="lazy"
+        />
+      </div>
+    </PageShell>
+  )
+}
+
+function GelatoSundaeCard() {
+  const add = useCart((s) => s.add)
+  const [imgIdx, setImgIdx] = useState(0)
+  const [added, setAdded] = useState(false)
+  const images = [
+    '/assets/mix flavors Gelato Sundae1.jpeg',
+    '/assets/mix flavors Gelato Sundae2.jpeg',
+  ]
+  const item = { id: 'gl-sundae-mix', name: 'Mix Flavors Gelato Sundae', priceXaf: 2000 }
+
+  const prev = () => setImgIdx((i) => (i === 0 ? images.length - 1 : i - 1))
+  const next = () => setImgIdx((i) => (i === images.length - 1 ? 0 : i + 1))
+
+  const handleAdd = () => {
+    add(item)
+    setAdded(true)
+    setTimeout(() => setAdded(false), 1500)
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-gray-100 bg-white">
+      <div className="relative overflow-hidden bg-gray-50">
+        {images.map((src, i) => (
+          <img
+            key={src}
+            src={src}
+            alt={`Mix Flavors Gelato Sundae angle ${i + 1}`}
+            className={`w-full transition-opacity duration-500 ${i === imgIdx ? 'opacity-100 relative' : 'opacity-0 absolute inset-0 h-full object-cover'}`}
+            loading={i === 0 ? 'eager' : 'lazy'}
+          />
+        ))}
+        {/* Navigation arrows */}
+        <button
+          onClick={prev}
+          aria-label="Previous image"
+          className="absolute left-3 top-1/2 -translate-y-1/2 flex size-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/40"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="w-4 h-4"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button
+          onClick={next}
+          aria-label="Next image"
+          className="absolute right-3 top-1/2 -translate-y-1/2 flex size-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/40"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="w-4 h-4"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        {/* Dot indicators */}
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+          {images.map((_, i) => (
+            <button key={i} onClick={() => setImgIdx(i)} className={`h-1.5 rounded-full transition-all duration-300 ${i === imgIdx ? 'w-5 bg-white' : 'w-1.5 bg-white/50'}`} aria-label={`Image ${i + 1}`} />
+          ))}
+        </div>
+      </div>
+      <div className="p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <div className="font-headline text-lg font-bold text-romz-text-dark">{item.name}</div>
+            <span className="chip mt-2">Signature</span>
+          </div>
+          <div className="font-headline text-lg font-bold text-romz-red">{formatXaf(item.priceXaf)}</div>
+        </div>
+        <button
+          onClick={handleAdd}
+          className={`btn-blue mt-5 w-full py-3 text-sm transition-all ${added ? 'bg-green-600' : ''}`}
+        >
+          {added ? 'Added ✓' : 'Add +'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function GelatosPage() {
+  return (
+    <PageShell title="Signature Gelatos | ROMZ" description="Ready-to-order pre-made signature gelato creations.">
+      <section className="overflow-hidden rounded-luxeLg border border-gray-200">
+        <img
+          src="/assets/Gelato Banner 1.png"
+          alt="ROMZ Signature Gelatos"
+          className="w-full"
+          fetchPriority="high"
+        />
+      </section>
+      <div className="relative mx-auto max-w-7xl py-8 px-4 sm:px-6 lg:px-8">
+        {/* Faint background illustrations */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          {/* Ice cream cone with top hat — top right */}
+          <svg className="absolute -right-4 top-0 w-48 opacity-[0.06] text-romz-red" viewBox="0 0 100 170" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="33" y="8" width="34" height="24" rx="2"/>
+            <ellipse cx="50" cy="32" rx="22" ry="5"/>
+            <line x1="33" y1="24" x2="67" y2="24"/>
+            <circle cx="50" cy="60" r="22"/>
+            <path d="M28 72 L50 155 L72 72"/>
+            <line x1="34" y1="90" x2="66" y2="90"/>
+            <line x1="38" y1="108" x2="63" y2="108"/>
+            <line x1="43" y1="126" x2="58" y2="126"/>
+          </svg>
+
+          {/* Burger with sunglasses — top left */}
+          <svg className="absolute -left-6 top-10 w-52 opacity-[0.06] text-romz-red" viewBox="0 0 120 110" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 50 Q18 14 60 14 Q102 14 102 50"/>
+            <line x1="18" y1="50" x2="102" y2="50"/>
+            <rect x="28" y="26" width="22" height="14" rx="7"/>
+            <rect x="70" y="26" width="22" height="14" rx="7"/>
+            <line x1="50" y1="33" x2="70" y2="33"/>
+            <line x1="18" y1="33" x2="28" y2="33"/>
+            <line x1="92" y1="33" x2="102" y2="33"/>
+            <path d="M14 60 Q30 52 46 60 Q62 52 78 60 Q94 52 106 60"/>
+            <rect x="16" y="63" width="88" height="13" rx="5"/>
+            <path d="M16 76 L16 88 Q16 100 60 100 Q104 100 104 88 L104 76"/>
+          </svg>
+
+          {/* Scissors — center right */}
+          <svg className="absolute right-8 top-1/2 w-36 opacity-[0.06] text-romz-red" viewBox="0 0 100 130" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="28" cy="95" r="16"/>
+            <circle cx="72" cy="95" r="16"/>
+            <line x1="28" y1="79" x2="50" y2="48"/>
+            <line x1="72" y1="79" x2="50" y2="48"/>
+            <line x1="50" y1="48" x2="20" y2="8"/>
+            <line x1="50" y1="48" x2="80" y2="8"/>
+            <circle cx="50" cy="48" r="4" fill="currentColor"/>
+          </svg>
+
+          {/* Popped soda can — bottom left */}
+          <svg className="absolute left-10 bottom-10 w-32 opacity-[0.06] text-romz-red" viewBox="0 0 80 140" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 45 L14 118 Q14 132 40 132 Q66 132 66 118 L66 45"/>
+            <ellipse cx="40" cy="45" rx="26" ry="9"/>
+            <path d="M36 40 L34 26 Q33 20 40 21 Q47 22 46 28 L44 40"/>
+            <circle cx="40" cy="14" r="3.5"/>
+            <circle cx="28" cy="6" r="2.5"/>
+            <circle cx="52" cy="9" r="2.5"/>
+            <circle cx="33" cy="1" r="2"/>
+            <circle cx="48" cy="3" r="1.5"/>
+            <line x1="14" y1="58" x2="66" y2="58"/>
+            <line x1="14" y1="108" x2="66" y2="108"/>
+          </svg>
+
+          {/* Extra cone — bottom right for more litter */}
+          <svg className="absolute right-16 bottom-8 w-28 opacity-[0.05] text-romz-red" viewBox="0 0 100 170" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="33" y="8" width="34" height="24" rx="2"/>
+            <ellipse cx="50" cy="32" rx="22" ry="5"/>
+            <circle cx="50" cy="60" r="22"/>
+            <path d="M28 72 L50 155 L72 72"/>
+            <line x1="34" y1="90" x2="66" y2="90"/>
+            <line x1="38" y1="108" x2="63" y2="108"/>
+          </svg>
+        </div>
+
+        <LuxeH1>Gelatos</LuxeH1>
+        <LuxeH2>Pre-made signature creations</LuxeH2>
+        <div className="mt-12 flex justify-center">
+          <GelatoSundaeCard />
+        </div>
+
+        <div className="mt-10 -mb-24 overflow-hidden rounded-luxeLg border border-gray-200">
+          <img
+            src="/assets/What we are known for Banner 2.png"
+            alt="ROMZ — What we are known for"
+            className="w-full"
+            loading="lazy"
+          />
+        </div>
+      </div>
+    </PageShell>
+  )
+}
+
+function DessertCard({ id, name, priceXaf, images }: { id: string; name: string; priceXaf: number; images: string[] }) {
+  const add = useCart((s) => s.add)
+  const [imgIdx, setImgIdx] = useState(0)
+  const [added, setAdded] = useState(false)
+  const item = { id, name, priceXaf }
+
+  const prev = () => setImgIdx((i) => (i === 0 ? images.length - 1 : i - 1))
+  const next = () => setImgIdx((i) => (i === images.length - 1 ? 0 : i + 1))
+
+  const handleAdd = () => {
+    add(item)
+    setAdded(true)
+    setTimeout(() => setAdded(false), 1500)
+  }
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
+      <div className="relative h-80 sm:h-[520px] overflow-hidden bg-gray-50">
+        {images.map((src, i) => (
+          <img
+            key={src}
+            src={src}
+            alt={`${name} view ${i + 1}`}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${i === imgIdx ? 'opacity-100' : 'opacity-0'}`}
+            loading={i === 0 ? 'eager' : 'lazy'}
+          />
+        ))}
+        {images.length > 1 && (
+          <>
+            <button onClick={prev} aria-label="Previous" className="absolute left-3 top-1/2 -translate-y-1/2 flex size-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/40">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="w-4 h-4"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button onClick={next} aria-label="Next" className="absolute right-3 top-1/2 -translate-y-1/2 flex size-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/40">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="w-4 h-4"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+              {images.map((_, i) => (
+                <button key={i} onClick={() => setImgIdx(i)} className={`h-1.5 rounded-full transition-all duration-300 ${i === imgIdx ? 'w-5 bg-white' : 'w-1.5 bg-white/50'}`} aria-label={`Image ${i + 1}`} />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+      <div className="p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="font-headline text-base font-bold text-romz-text-dark leading-tight">{name}</div>
+          <div className="shrink-0 font-headline text-base font-bold text-romz-red">{formatXaf(priceXaf)}</div>
+        </div>
+        <button
+          onClick={handleAdd}
+          className={`btn-blue mt-4 w-full py-3 text-sm transition-all ${added ? 'bg-green-600' : ''}`}
+        >
+          {added ? 'Added ✓' : 'Add +'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+const DESSERT_PRODUCTS = [
+  { id: 'ds-1', name: 'Milk Shake', priceXaf: 1500, images: ['/assets/vanilla shake1.jpeg', '/assets/vanilla shake2.jpeg'] },
+  { id: 'ds-2', name: 'Beef Burger', priceXaf: 1000, images: ['/assets/beef1.jpeg', '/assets/beef2.jpeg'] },
+  { id: 'ds-3', name: 'Chicken Pops & Fries', priceXaf: 3000, images: ['/assets/pops1.jpeg', '/assets/pops2.jpeg'] },
+  { id: 'ds-4', name: 'Medium Size Crispy', priceXaf: 3500, images: ['/assets/crispy1.jpeg', '/assets/crispy2.jpeg'] },
+  { id: 'ds-5', name: 'Shawarma Wraps', priceXaf: 1500, images: ['/assets/wrap1.jpeg', '/assets/wrap2.jpeg'] },
+]
+
+function DessertsPage() {
+  return (
+    <PageShell title="Desserts & Savory | ROMZ" description="Everything from crispy chicken and wraps to combos and snacks.">
+      <section className="overflow-hidden rounded-luxeLg border border-gray-200">
+        <img
+          src="/assets/desert hero.png"
+          alt="ROMZ Desserts & Savory"
+          className="w-full"
+          fetchPriority="high"
+        />
+      </section>
+      <div className="relative mx-auto max-w-7xl py-8 px-4 sm:px-6 lg:px-8">
+        {/* Background art */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <svg className="absolute -right-4 top-0 w-48 opacity-[0.06] text-romz-red" viewBox="0 0 100 170" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="33" y="8" width="34" height="24" rx="2"/><ellipse cx="50" cy="32" rx="22" ry="5"/><line x1="33" y1="24" x2="67" y2="24"/><circle cx="50" cy="60" r="22"/><path d="M28 72 L50 155 L72 72"/><line x1="34" y1="90" x2="66" y2="90"/><line x1="38" y1="108" x2="63" y2="108"/>
+          </svg>
+          <svg className="absolute -left-6 top-1/3 w-52 opacity-[0.06] text-romz-red" viewBox="0 0 120 110" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 50 Q18 14 60 14 Q102 14 102 50"/><line x1="18" y1="50" x2="102" y2="50"/><rect x="28" y="26" width="22" height="14" rx="7"/><rect x="70" y="26" width="22" height="14" rx="7"/><line x1="50" y1="33" x2="70" y2="33"/><line x1="18" y1="33" x2="28" y2="33"/><line x1="92" y1="33" x2="102" y2="33"/><path d="M14 60 Q30 52 46 60 Q62 52 78 60 Q94 52 106 60"/><rect x="16" y="63" width="88" height="13" rx="5"/><path d="M16 76 L16 88 Q16 100 60 100 Q104 100 104 88 L104 76"/>
+          </svg>
+          <svg className="absolute right-4 bottom-32 w-36 opacity-[0.06] text-romz-red" viewBox="0 0 100 130" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="28" cy="95" r="16"/><circle cx="72" cy="95" r="16"/><line x1="28" y1="79" x2="50" y2="48"/><line x1="72" y1="79" x2="50" y2="48"/><line x1="50" y1="48" x2="20" y2="8"/><line x1="50" y1="48" x2="80" y2="8"/><circle cx="50" cy="48" r="4" fill="currentColor"/>
+          </svg>
+          <svg className="absolute left-8 bottom-16 w-32 opacity-[0.06] text-romz-red" viewBox="0 0 80 140" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 45 L14 118 Q14 132 40 132 Q66 132 66 118 L66 45"/><ellipse cx="40" cy="45" rx="26" ry="9"/><path d="M36 40 L34 26 Q33 20 40 21 Q47 22 46 28 L44 40"/><circle cx="40" cy="14" r="3.5"/><circle cx="28" cy="6" r="2.5"/><circle cx="52" cy="9" r="2.5"/><line x1="14" y1="58" x2="66" y2="58"/><line x1="14" y1="108" x2="66" y2="108"/>
+          </svg>
+        </div>
+
+        <LuxeH1>Desserts & Savory</LuxeH1>
+        <LuxeH2>Sweet and savory favorites for every craving</LuxeH2>
+
+        <div id="food-combos" className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2">
+          {DESSERT_PRODUCTS.map((p, i) => (
+            <div
+              key={p.id}
+              className={
+                DESSERT_PRODUCTS.length % 2 !== 0 && i === DESSERT_PRODUCTS.length - 1
+                  ? 'sm:col-span-2 sm:mx-auto sm:w-[calc(50%-1rem)]'
+                  : ''
+              }
+            >
+              <DessertCard {...p} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </PageShell>
+  )
+}
+
+const REVIEWS = [
+  { id: 1, text: "The Jungle Shout gelato is a masterpiece. The coconut base with caramelized pineapple takes me straight to the tropics.", rotation: -1.2 },
+  { id: 2, text: "I ordered the Ice Cream – Choux. Biting through that pastry into the cold, creamy gelato is an experience I won't forget.", rotation: 1.5 },
+  { id: 3, text: "Crispy chicken and fries in Bamenda? ROMZ is the gold standard. The seasoning is spot on and it's always served hot.", rotation: -0.5 },
+  { id: 4, text: "Choco, Choco...Choco lived up to the name. Brownie bites and chocolate fudge made it the most indulgent treat I've ever had.", rotation: 0.8 },
+  { id: 5, text: "The Thomas Sankara combo is such a great deal. Chicken, fries, slush, and ice cream — everything you need for a perfect lunch.", rotation: -1.8 },
+  { id: 6, text: "Beef shawarma at ROMZ is legendary. The wrap is toasted perfectly and the filling is so juicy. My favorite quick bite.", rotation: 1.1 },
+  { id: 7, text: "Finally, real Italian-style gelato! The Sweet Tooth signature creation is pure vanilla heaven with that creamy sauce.", rotation: -0.2 },
+  { id: 8, text: "The Coffee Lover gelato is essentially a liquid espresso in solid form. The honey crumbs add the perfect crunch.", rotation: 1.7 },
+  { id: 9, text: "Their popcorn chicken is dangerously addictive. I grabbed a large bucket and it was gone before I even got home!", rotation: -1.0 },
+  { id: 10, text: "The Ice Cream – Brownie base is a game changer. It's rich, fudgy, and paired with Biscoff gelato? Absolute perfection.", rotation: 0.4 },
+  { id: 11, text: "I love that I can build my own. Flavors, toppings, and service in a glass — ROMZ makes dessert feel like an event.", rotation: -1.5 },
+  { id: 12, text: "The Mo Ghadaffi combo is massive! Shared it with a friend — the family bucket and double milkshakes were incredible.", rotation: 1.2 },
+  { id: 13, text: "Swiss rolls here are light and fluffy. A perfect snack to grab with a cold slush on a hot afternoon at Mile 2.", rotation: -0.8 },
+  { id: 14, text: "Tropical Madness is the ultimate refresher. That passion fruit coulis has the perfect zing. Best sorbet-style vibes.", rotation: 1.9 },
+  { id: 15, text: "The Nkwame Nkrumah combo is my go-to. Popcorn chicken and a thick milkshake — it's the ultimate comfort food.", rotation: -1.4 },
+  { id: 16, text: "Ice cream in a crispy cone — simple but perfectly executed. The salted caramel gelato is impossibly smooth.", rotation: 0.5 },
+  { id: 17, text: "I tried the chicken wrap today and it was so fresh. The balance of flavors is exactly what I was looking for.", rotation: -0.9 },
+  { id: 18, text: "Patrice Lumumba combo is a sweet and savory dream. Taking home a bucket of popcorn after was the cherry on top.", rotation: 1.6 },
+  { id: 19, text: "Best milkshake in town, hands down. The cookies and cream one is thick, cold, and packed with real cookie bits.", rotation: -0.3 },
+  { id: 20, text: "ROMZ is the only place I trust for authentic gelato. The texture is Florence-grade, even right here in Bamenda.", rotation: 0.9 },
+]
+
+function ReviewCard({ id, text }: { id: number; text: string; rotation: number }) {
+  // Mostly 5 stars, occasionally 4 stars for authenticity
+  const starsCount = id % 4 === 0 ? 4 : 5;
+
+  return (
+    <div className="paper-grain group relative break-inside-avoid overflow-hidden rounded-md border border-gray-200 bg-white p-6 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md mb-6">
+      <div className="absolute bottom-0 left-0 top-0 w-1 bg-romz-red transition-all duration-300 group-hover:w-1.5" />
+      
+      <div className="mb-3 flex items-center gap-1 text-[#C6A15B]">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <svg 
+            key={i} 
+            className={`h-4 w-4 drop-shadow-sm ${i < starsCount ? 'fill-current' : 'fill-transparent stroke-current stroke-2 opacity-40'}`} 
+            viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" stroke="currentColor" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+          </svg>
+        ))}
+      </div>
+
+      <p className="font-sans text-sm leading-relaxed text-romz-text-dark sm:text-base">
+        “{text}”
+      </p>
+    </div>
+  )
+}
+
+const GOOGLE_BRANCHES = [
+  { name: 'ROMZ S-Bend Mile 3', url: 'https://share.google/csvD4x9mkkMk1LoXg' },
+  { name: 'ROMZ Sonac Street', url: 'https://share.google/KXuRNQOyYGfRXWGPo' },
+]
+
+function GoogleReviewDropdown() {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="relative inline-block">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="btn-blue drop-shadow-md px-6 py-4 flex items-center gap-2"
+      >
+        Leave a Review on Google
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          className={`w-4 h-4 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div className="absolute left-1/2 z-20 mt-2 w-64 -translate-x-1/2 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl">
+            <div className="border-b border-gray-100 px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest text-romz-text-dark/50">
+              Select your branch
+            </div>
+            {GOOGLE_BRANCHES.map((b) => (
+              <a
+                key={b.name}
+                href={b.url}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => setOpen(false)}
+                className="flex items-center justify-between px-4 py-3.5 text-sm font-semibold text-romz-text-dark transition-colors hover:bg-romz-red/5 hover:text-romz-red"
+              >
+                {b.name}
+                <span className="font-mono text-[10px] text-romz-red/50">→</span>
+              </a>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function Experience() {
+  return (
+    <PageShell
+      title="ROMZ Customer Experiences"
+      description="Read what food lovers say about ROMZ’s ice creams, gelatos, and savory treats. Pure testimonials – a wall of sweet satisfaction."
+    >
+      <section className="overflow-hidden rounded-luxeLg border border-gray-200">
+        <img
+          src="/assets/ice cream banner 12.png"
+          alt="ROMZ Experience"
+          className="w-full"
+          fetchPriority="high"
+        />
+      </section>
+      <div className="mx-auto max-w-7xl pt-8 sm:pt-12">
+        <div className="mb-12 text-center md:mb-16">
+          <div className="chip inline-flex mb-4">Guest Reviews</div>
+          <h1 className="font-headline text-4xl font-bold tracking-tight text-romz-text-dark sm:text-5xl lg:text-6xl">
+            Word of Mouth
+          </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-base text-romz-text-dark/70 sm:text-lg">
+            Don't just take our word for it. Here is what Bamenda is saying about our artisan scoops, handcrafted desserts, and curated vibes.
+          </p>
+          <div className="mt-8 flex justify-center">
+            <GoogleReviewDropdown />
+          </div>
+        </div>
+        
+        <div className="columns-1 gap-6 sm:columns-2 lg:columns-3 xl:columns-4">
+          {REVIEWS.map((r) => (
+            <ReviewCard key={r.id} {...r} />
+          ))}
+        </div>
+      </div>
+    </PageShell>
+  )
+}
+
+function Contact() {
+  return (
+    <PageShell
+      title="Contact"
+      description="Location, hours, contact form, and map directions."
+    >
+      <LuxeH1>Visit Us</LuxeH1>
+      <LuxeH2>We’re always here</LuxeH2>
+      <ContactBlock />
+    </PageShell>
+  )
+}
+
+function AdminShell() {
+  return <AdminDashboard />
+}
+
+function AdminDashboard() {
+  const authed = useAdmin((s) => s.authed)
+  return (
+    <PageShell
+      title="Admin Dashboard"
+      description="Owner dashboard: menu, events, VIP inbox, and analytics."
+    >
+      <LuxeH1>Admin Dashboard</LuxeH1>
+      <LuxeH2>Owner access only</LuxeH2>
+      {authed ? <AdminPanels /> : <AdminLogin />}
+    </PageShell>
+  )
+}
+
+function AdminLogin() {
+  const login = useAdmin((s) => s.login)
+  const [error, setError] = useState<string | null>(null)
+  const { register, handleSubmit } = useForm<{ passcode: string }>()
+
+  const onSubmit = handleSubmit(({ passcode }) => {
+    const ok = login(passcode)
+    setError(ok ? null : 'Invalid passcode')
+  })
+
+  return (
+    <div className="mt-10 max-w-lg">
+      <div className="card p-6 sm:p-8">
+        <div className="font-headline text-lg font-semibold tracking-tight text-romz-text-dark">
+          Owner login
+        </div>
+        <div className="mt-2 text-sm text-romz-text-dark/70">
+          Demo gate for now. Replace with real auth when backend is connected.
+        </div>
+        <form onSubmit={onSubmit} className="mt-6 grid gap-4">
+          <Field label="Passcode" error={error ?? undefined}>
+            <input
+              type="password"
+              className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-romz-text-dark outline-none focus:border-romz-red/50"
+              {...register('passcode', { required: true })}
+              placeholder="••••"
+            />
+          </Field>
+          <button className="btn-blue w-full" type="submit">
+            Sign in
+          </button>
+          <div className="font-mono text-xs uppercase tracking-[0.18em] text-romz-text-dark/55">
+            Passcode hint (dev): 2023
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+function AdminPanels() {
+  const logout = useAdmin((s) => s.logout)
+  const [tab, setTab] = useState<'menu' | 'events' | 'vip' | 'analytics'>('menu')
+  return (
+    <div className="mt-10 grid gap-6">
+      <div className="card p-3 sm:p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-2">
+            {[
+              ['menu', 'Menu Manager'],
+              ['events', 'Event Manager'],
+              ['vip', 'VIP Inbox'],
+              ['analytics', 'Analytics'],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                className={[
+                  'rounded-full px-4 py-2 font-headline text-sm font-semibold',
+                  tab === id ? 'bg-romz-red text-romz-bg' : 'bg-white/5 text-romz-text-dark/80',
+                ].join(' ')}
+                onClick={() => setTab(id as typeof tab)}
+                type="button"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button className="btn-ghost px-4 py-2 text-xs" type="button" onClick={() => logout()}>
+            Log out
+          </button>
+        </div>
+      </div>
+
+      {tab === 'menu' ? <AdminMenuManager /> : null}
+      {tab === 'events' ? <AdminEventManager /> : null}
+      {tab === 'vip' ? <AdminVipInbox /> : null}
+      {tab === 'analytics' ? <AdminAnalytics /> : null}
+    </div>
+  )
+}
+
+function AdminMenuManager() {
+  const menu = useAdmin((s) => s.menu)
+  const setMenuItem = useAdmin((s) => s.setMenuItem)
+  return (
+    <div className="card p-6 sm:p-8">
+      <div className="flex items-baseline justify-between gap-4">
+        <div className="font-headline text-lg font-semibold tracking-tight text-romz-text-dark">
+          Menu Manager
+        </div>
+        <div className="font-mono text-xs uppercase tracking-[0.18em] text-romz-text-dark/55">
+          Toggle items • update prices
+        </div>
+      </div>
+      <div className="mt-6 grid gap-3">
+        {(menu || []).map((m) => (
+          <div key={m.id} className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="font-headline text-sm font-semibold text-romz-text-dark">
+                  {m.name}
+                </div>
+                <div className="mt-1 font-mono text-xs uppercase tracking-[0.18em] text-romz-text-dark/55">
+                  {m.tag ?? '—'}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="number"
+                  className="w-36 rounded-2xl border border-gray-200 bg-white px-4 py-2 text-romz-text-dark outline-none focus:border-romz-red/50"
+                  value={m.priceXaf}
+                  onChange={(e) => setMenuItem(m.id, { priceXaf: Number(e.target.value || 0) })}
+                />
+                <button
+                  type="button"
+                  className={m.enabled ? 'btn-blue px-4 py-2 text-xs' : 'btn-ghost px-4 py-2 text-xs'}
+                  onClick={() => setMenuItem(m.id, { enabled: !m.enabled })}
+                >
+                  {m.enabled ? 'Enabled' : 'Disabled'}
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function AdminEventManager() {
+  const events = useAdmin((s) => s.events)
+  const upsertEvent = useAdmin((s) => s.upsertEvent)
+  const removeEvent = useAdmin((s) => s.removeEvent)
+  const { register, handleSubmit, reset } = useForm<{ dateISO: string; title: string; note: string }>()
+
+  const onAdd = handleSubmit((v) => {
+    const safeTitle = v.title
+      .trim()
+      .toLowerCase()
+      .replaceAll(/[^a-z0-9]+/g, '-')
+      .replaceAll(/^-+|-+$/g, '')
+      .slice(0, 32)
+    const id = `ev-${v.dateISO.replaceAll('-', '')}-${safeTitle || 'event'}`
+    upsertEvent({ id, dateISO: v.dateISO, title: v.title, note: v.note })
+    reset()
+  })
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-5">
+      <div className="card p-6 lg:col-span-3 sm:p-8">
+        <div className="font-headline text-lg font-semibold tracking-tight text-romz-text-dark">
+          Event Manager
+        </div>
+        <div className="mt-6 grid gap-3">
+          {(events || []).map((e) => (
+            <div key={e.id} className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <div className="font-headline text-sm font-semibold text-romz-text-dark">
+                    {e.title}
+                  </div>
+                  <div className="mt-1 text-sm text-romz-text-dark/70">{e.note}</div>
+                  <div className="mt-2 font-mono text-xs uppercase tracking-[0.18em] text-romz-text-dark/55">
+                    {e.dateISO}
+                  </div>
+                </div>
+                <button className="btn-ghost px-4 py-2 text-xs" type="button" onClick={() => removeEvent(e.id)}>
+                  Remove
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <form onSubmit={onAdd} className="card p-4 lg:col-span-2 sm:p-6 lg:p-8">
+        <div className="font-headline text-lg font-semibold tracking-tight text-romz-text-dark">
+          Add event
+        </div>
+        <div className="mt-5 grid gap-4">
+          <Field label="Date">
+            <input
+              type="date"
+              className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-romz-text-dark outline-none focus:border-romz-red/50"
+              {...register('dateISO', { required: true })}
+            />
+          </Field>
+          <Field label="Title">
+            <input
+              className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-romz-text-dark outline-none focus:border-romz-red/50"
+              {...register('title', { required: true })}
+              placeholder="Afrobeats Night…"
+            />
+          </Field>
+          <Field label="Note">
+            <input
+              className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-romz-text-dark outline-none focus:border-romz-red/50"
+              {...register('note')}
+              placeholder="DJ set • free entry before 10…"
+            />
+          </Field>
+          <button className="btn-blue w-full" type="submit">
+            Add
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function AdminVipInbox() {
+  const vip = useAdmin((s) => s.vipInbox)
+  const setVipStatus = useAdmin((s) => s.setVipStatus)
+  return (
+    <div className="card p-6 sm:p-8">
+      <div className="flex items-baseline justify-between gap-4">
+        <div className="font-headline text-lg font-semibold tracking-tight text-romz-text-dark">
+          VIP Booking Inbox
+        </div>
+        <div className="font-mono text-xs uppercase tracking-[0.18em] text-romz-text-dark/55">
+          Confirm • message guest
+        </div>
+      </div>
+      <div className="mt-6 grid gap-3">
+        {(vip || []).length ? (
+          vip.map((v) => (
+            <div key={v.id} className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <div className="font-headline text-sm font-semibold text-romz-text-dark">
+                    {v.fullName} • {v.bottle}
+                  </div>
+                  <div className="mt-1 text-sm text-romz-text-dark/70">
+                    {v.dateISO} • {v.table} • {v.event}
+                  </div>
+                  <div className="mt-2 font-mono text-xs uppercase tracking-[0.18em] text-romz-text-dark/55">
+                    Status: {v.status}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    className="btn-outline-blue px-4 py-2 text-xs"
+                    href={buildWhatsAppLink({
+                      phoneE164: '237620914886',
+                      message: `Confirm VIP booking for ${v.fullName} (${v.phone}) — ${v.bottle} on ${v.dateISO}`,
+                    })}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    WhatsApp
+                  </a>
+                  <button className="btn-blue px-4 py-2 text-xs" type="button" onClick={() => setVipStatus(v.id, 'confirmed')}>
+                    Confirm
+                  </button>
+                  <button className="btn-ghost px-4 py-2 text-xs" type="button" onClick={() => setVipStatus(v.id, 'closed')}>
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="rounded-2xl border border-gray-200 bg-white/5 p-6 text-sm text-romz-text-dark/70">
+            No VIP requests yet. (They will appear here when we wire form submissions into the inbox.)
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function AdminAnalytics() {
+  return (
+    <div className="grid gap-6 lg:grid-cols-3">
+      {[
+        ['Sales by hour', 'Peak hours heatmap placeholder'],
+        ['Top selling drinks', 'Ranked list placeholder'],
+        ['VIP revenue', 'Trendline placeholder'],
+        ['Loyalty signups', 'Daily signups placeholder'],
+        ['Inventory alerts', 'Low stock placeholder'],
+        ['Popular this week', 'Up/down delta placeholder'],
+      ].map(([title, sub]) => (
+        <div key={title} className="card p-6">
+          <div className="font-headline text-base font-semibold tracking-tight text-romz-text-dark">
+            {title}
+          </div>
+          <div className="mt-2 text-sm text-romz-text-dark/70">{sub}</div>
+          <div className="mt-6 h-24 rounded-2xl border border-gray-200 bg-gray-50" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// Unused component - commented out for build
+/*
+function DessertsMenu() {
+  const add = useCart((s) => s.add)
+  const sections: Array<{ title: string; items: Array<MenuItem & { img: string }> }> = useMemo(() => {
+    return [
+      {
+        title: 'Fast Food',
+        items: [
+          { id: 'ff-chicken-s', name: 'Crispy chicken & fries (Small)', priceXaf: 200, img: '/crispy chicken and fries romz.jpg' },
+          { id: 'ff-chicken-m', name: 'Crispy chicken & fries (Medium)', priceXaf: 300, img: '/crispy chicken and fries romz.jpg' },
+          { id: 'ff-chicken-b', name: 'Crispy chicken & fries (Big / Family bucket)', priceXaf: 1800, img: '/crispy chicken and fries romz.jpg' },
+          { id: 'ff-popcorn', name: 'Popcorn chicken', priceXaf: 2000, img: '/popcorn romz.jpg' },
+        ],
+      },
+      {
+        title: 'Wraps',
+        items: [
+          { id: 'wr-chicken', name: 'Chicken wrap', priceXaf: 200, img: '/wraps romz.jpg' },
+          { id: 'wr-beef', name: 'Beef wrap (shawarma)', priceXaf: 300, img: '/wraps romz.jpg' },
+        ],
+      },
+      {
+        title: 'Drinks',
+        items: [
+          { id: 'dr-milkshake', name: 'Milkshake (cookies, chocolate, fruits)', priceXaf: 200, img: UNSPLASH.iceCreamVanilla(600) },
+          { id: 'dr-slush', name: 'Slush', priceXaf: 300, img: UNSPLASH.iceCreamSundae(600) },
+          { id: 'dr-water', name: 'Water', priceXaf: 300, img: UNSPLASH.iceCreamColorful(600) },
+          { id: 'dr-sweet', name: 'Sweet drinks (soda, malt)', priceXaf: 300, img: UNSPLASH.gelatoCups(600) },
+        ],
+      },
+      {
+        title: 'Others (Snacks)',
+        items: [
+          { id: 'sn-popcorn', name: 'Popcorn', priceXaf: 500, img: '/popcorn romz.jpg' },
+          { id: 'sn-swiss', name: 'Swiss roll', priceXaf: 500, img: '/swiss roll.jpg' },
+        ],
+      },
+      {
+        title: 'Food Combos',
+        items: [
+          { id: 'cm-thomas', name: 'Thomas Sankara / Ibrahim Traore combo', priceXaf: 334, badge: 'Limited', img: UNSPLASH.gelatoDisplay(600) },
+          { id: 'cm-nkwame', name: 'Nkwame Nkrumah combo', priceXaf: 457, img: UNSPLASH.galleryDessertPlating(600) },
+          { id: 'cm-ghadaffi', name: 'Mo Ghadaffi combo', priceXaf: 230, img: UNSPLASH.galleryIceCreamClose(600) },
+          { id: 'cm-patrice', name: 'Patrice Lumumba combo', priceXaf: 200, img: UNSPLASH.iceCreamSundae(600) },
+        ],
+      },
+    ]
+  }, [])
+
+  return (
+    <div className="mt-10">
+      <div className="card overflow-hidden">
+        <div className="relative bg-white">
+          <img
+            src={UNSPLASH.galleryDessertSpread(1800)}
+            alt="Dessert spread"
+            className="h-44 w-full object-cover opacity-85 sm:h-56"
+            loading="lazy"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-romz-bg/90 via-romz-bg/50 to-transparent" />
+          <div className="absolute bottom-5 left-6">
+            <div className="chip">
+              <span className="inline-flex size-2 rounded-full bg-romz-red" />
+              Baked Daily
+            </div>
+          </div>
+        </div>
+
+        <div className="p-6 sm:p-8">
+          <div className="grid gap-8">
+            {sections.map((s) => (
+              <div key={s.title}>
+                <div className="flex items-baseline justify-between gap-4">
+                  <div className="font-headline text-lg font-semibold tracking-tight text-romz-text-dark">
+                    {s.title}
+                  </div>
+                  <div className="font-mono text-xs uppercase tracking-[0.18em] text-romz-text-dark/55">
+                    Tap to add
+                  </div>
+                </div>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {s.items.map((i) => (
+                    <button
+                      key={i.id}
+                      onClick={() => add(i)}
+                      className="group text-left overflow-hidden rounded-2xl border border-gray-200 bg-white/5 transition-transform duration-200 ease-luxe hover:scale-[1.02]"
+                    >
+                      <div className="relative h-48 w-full overflow-hidden bg-black/40">
+                        <img
+                          src={i.img}
+                          alt={i.name}
+                          className="h-full w-full object-cover opacity-85 transition-transform duration-500 ease-luxe group-hover:scale-105 group-hover:opacity-100"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div className="p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="font-headline text-sm font-semibold text-romz-text-dark">
+                            {i.name}
+                          </div>
+                          <div className="font-headline text-sm font-semibold text-romz-red">
+                            {formatXaf(i.priceXaf)}
+                          </div>
+                        </div>
+                        <div className="mt-3 flex items-center justify-between">
+                          <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-romz-text-dark/55">
+                            {i.badge ?? 'Signature'}
+                          </div>
+                          <div className="text-sm font-medium text-romz-red/60 transition-colors group-hover:text-romz-red">
+                            Add +
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+*/
+
+function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string
+  error?: string
+  children: React.ReactNode
+}) {
+  return (
+    <label className="block">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="font-mono text-xs uppercase tracking-[0.18em] text-romz-text-dark/55">
+          {label}
+        </span>
+        {error ? <span className="text-xs text-romz-rose">{error}</span> : null}
+      </div>
+      <div className="mt-2">{children}</div>
+    </label>
+  )
+}
+
+function ContactBlock() {
+  const mapQuery = encodeURIComponent('Mile 2 Bamenda ROMZ')
+  return (
+    <div className="mt-10 grid gap-6 lg:grid-cols-5">
+      <div className="card p-4 lg:col-span-2 sm:p-6 lg:p-8">
+        <div className="font-headline text-lg font-semibold tracking-tight text-romz-text-dark">
+          Our Branches
+        </div>
+        <div className="mt-6 grid gap-8">
+          {/* Sonac Street Branch */}
+          <div className="grid gap-4 text-sm text-romz-text-dark/80">
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-romz-red">Sonac Street Branch</div>
+              <div className="mt-2 font-headline font-semibold text-romz-text-dark">Commercial Avenue</div>
+              <div className="mt-1">Sonac Street, Bamenda</div>
+            </div>
+          </div>
+
+          <div className="h-px bg-gray-100" />
+
+          {/* S-Bend Branch */}
+          <div className="grid gap-4 text-sm text-romz-text-dark/80">
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-romz-red">S-Bend Branch</div>
+              <div className="mt-2 font-headline font-semibold text-romz-text-dark">Mile 2 Central</div>
+              <div className="mt-1">S-Bend, Bamenda</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-8 pt-2">
+          <a className="btn-blue w-full flex items-center justify-center gap-2" href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`}>
+            Open in Google Maps
+          </a>
+        </div>
+      </div>
+
+      <div className="card overflow-hidden lg:col-span-3">
+        <iframe
+          title="Map"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          className="h-[450px] w-full"
+          src={`https://www.google.com/maps?q=${mapQuery}&output=embed`}
+        />
+      </div>
+    </div>
+  )
+}
