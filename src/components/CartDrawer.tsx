@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, ShoppingBag } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -16,12 +16,26 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
   const dec = useCart((s) => s.dec)
   const remove = useCart((s) => s.remove)
   const clear = useCart((s) => s.clear)
+  const storedMode = useCart((s) => s.orderMode)
+  const storedAddress = useCart((s) => s.prefilledAddress)
+  const storedBranchPhone = useCart((s) => s.selectedBranchPhone)
   const total = cartTotalXaf(lines)
 
-  const [mode, setMode] = useState<'delivery' | 'venue'>('delivery')
+  const [mode, setMode] = useState<'delivery' | 'venue'>(storedMode)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
-  const [address, setAddress] = useState('')
+  const [address, setAddress] = useState(storedAddress)
+  const [whereAreYou, setWhereAreYou] = useState('')
+
+  // Sync from store each time the drawer opens
+  useEffect(() => {
+    if (open) {
+      setMode(storedMode)
+      setAddress(storedAddress)
+    }
+  }, [open, storedMode, storedAddress])
+
+  const preselectedBranch = BRANCHES.find((b) => b.phone === storedBranchPhone) ?? null
   const [payment, setPayment] = useState('Cash on Delivery')
   const [specialRequest, setSpecialRequest] = useState('')
   const [branchPickerOpen, setBranchPickerOpen] = useState(false)
@@ -46,30 +60,30 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
       .join('\n\n')
 
     const modeText =
-      mode === 'delivery' ? `Delivery to: ${address}` : 'At the venue'
+      mode === 'delivery' ? `Delivery to: ${address}` : 'Takeaway'
 
     const msg = [
-      `━━━━━━━━━━━━━━━━━━━━━`,
-      `🧾 NEW ORDER — ROMZ`,
-      `━━━━━━━━━━━━━━━━━━━━━`,
+      `🍦 *NEW ORDER — ROMZ*`,
+      `- - - - - - - - - - - - - - -`,
       ``,
-      `👤 Customer`,
+      `👤 *Customer*`,
       `   Name: ${name}`,
       `   Phone: ${phone}`,
+      ...(whereAreYou.trim() ? [`   📍 Location: ${whereAreYou.trim()}`] : []),
       ``,
-      `🚚 Order Type`,
+      `🚚 *Order Type*`,
       `   ${modeText}`,
       ``,
-      `💳 Payment`,
+      `💳 *Payment*`,
       `   ${payment}`,
       ``,
-      `🛒 Items Ordered`,
+      `🛒 *Items Ordered*`,
       linesText,
       ``,
-      `💰 Total: ${formatXaf(total)}`,
-      ...(specialRequest.trim() ? [``, `📝 Special Request`, `   ${specialRequest.trim()}`] : []),
+      `💰 *Total: ${formatXaf(total)}*`,
+      ...(specialRequest.trim() ? [``, `📝 *Special Request*`, `   ${specialRequest.trim()}`] : []),
       ``,
-      `━━━━━━━━━━━━━━━━━━━━━`,
+      `- - - - - - - - - - - - - - -`,
       `Please confirm order. Thank you! 🙏`,
     ].join('\n')
 
@@ -87,6 +101,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
       setAddress('')
       setPayment('Cash on Delivery')
       setSpecialRequest('')
+      setWhereAreYou('')
       setBranchPickerOpen(false)
       setSent(false)
       onClose()
@@ -225,7 +240,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                               : 'text-romz-text-dark/60',
                           ].join(' ')}
                         >
-                          {m === 'delivery' ? 'Delivery / Takeaway' : 'At the venue'}
+                          {m === 'delivery' ? 'Delivery' : 'Takeaway'}
                         </button>
                       ))}
                     </div>
@@ -246,6 +261,14 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                       type="tel"
                       className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50"
                     />
+                    {mode === 'venue' && (
+                      <input
+                        value={whereAreYou}
+                        onChange={(e) => setWhereAreYou(e.target.value)}
+                        placeholder="Where are you now? (e.g. parking, gate, nearby road…)"
+                        className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50"
+                      />
+                    )}
                     {mode === 'delivery' && (
                       <input
                         value={address}
@@ -291,12 +314,23 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                 <div className="relative">
                   <button
                     disabled={!canSubmit}
-                    onClick={() => setBranchPickerOpen((v) => !v)}
+                    onClick={() => preselectedBranch ? sendOrder(preselectedBranch.phone) : setBranchPickerOpen((v) => !v)}
                     className="btn-blue flex w-full items-center justify-between px-5 py-3.5 text-sm disabled:opacity-40"
                   >
                     <span>{sent ? 'Sent ✓' : 'Send Order on WhatsApp'}</span>
-                    <span className="text-xs opacity-70">Pick branch ↑</span>
+                    <span className="text-xs opacity-70">
+                      {preselectedBranch ? `→ ${preselectedBranch.name}` : 'Pick branch ↑'}
+                    </span>
                   </button>
+
+                  {preselectedBranch && !sent && canSubmit && (
+                    <button
+                      onClick={() => setBranchPickerOpen((v) => !v)}
+                      className="mt-1.5 w-full text-center font-mono text-[10px] text-romz-text-dark/40 hover:text-romz-red transition-colors"
+                    >
+                      Change branch ↕
+                    </button>
+                  )}
 
                   <AnimatePresence>
                     {branchPickerOpen && (
@@ -322,7 +356,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                               {b.name}
                             </span>
                             <span className="font-mono text-[10px] text-romz-red/60">
-                              Select →
+                              {preselectedBranch?.phone === b.phone ? '✓ Selected' : 'Select →'}
                             </span>
                           </button>
                         ))}

@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion'
-import { Instagram, Menu, X, ShoppingBag } from 'lucide-react'
+import { LucideInstagram, Menu, X, ShoppingBag } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { formatXaf, cartTotalXaf, useCart } from '../store/cart'
@@ -10,7 +10,7 @@ const nav = [
   { to: '/', label: 'Home' },
   { to: '/ice-creams', label: 'Ice Creams' },
   { to: '/gelatos', label: 'Gelatos' },
-  { to: '/desserts', label: 'Desserts' },
+  { to: '/quickbites', label: 'Quick Bites' },
   { to: '/experience', label: 'Experience' },
   { to: '/contact', label: 'Contact' },
 ] as const
@@ -19,12 +19,12 @@ const footerLinks = [
   { to: '/', label: 'Home' },
   { to: '/ice-creams', label: 'Ice Creams' },
   { to: '/gelatos', label: 'Gelatos' },
-  { to: '/desserts', label: 'Desserts' },
+  { to: '/quickbites', label: 'Quick Bites' },
   { to: '/contact', label: 'Contact' },
 ] as const
 
 const socials = [
-  { href: 'https://www.instagram.com/romz_icp?igsh=aGhkYWF1d3pvcWNo', label: 'Instagram', icon: Instagram },
+  { href: 'https://www.instagram.com/romz_icp?igsh=aGhkYWF1d3pvcWNo', label: 'LucideInstagram', icon: LucideInstagram },
 ] as const
 
 export function SiteChrome({
@@ -171,7 +171,7 @@ export function SiteChrome({
         )}
       </AnimatePresence>
 
-      <div className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 pb-28 pt-8 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-8 sm:px-6 lg:px-8">
         {children}
       </div>
 
@@ -223,8 +223,8 @@ function SiteFooter({ brandName }: { brandName: string }) {
               className="h-24 w-auto object-contain"
             />
             <p className="mt-3 text-sm leading-relaxed text-white/80">
-              Bamenda's premier 24/7 dessert destination. Artisan ice cream,
-              Italian gelato, fresh pizza, and handcrafted sweet treats at Mile 2.
+              Bamenda's favourite spot for artisan ice cream, Italian gelato,
+              shawarma, crispy bites, and handcrafted sweet treats. Come taste the difference.
             </p>
           </div>
 
@@ -264,11 +264,6 @@ function SiteFooter({ brandName }: { brandName: string }) {
                   <s.icon size={16} />
                 </a>
               ))}
-            </div>
-            <div className="mt-6 text-sm">
-              <a href="tel:+237620914886" className="text-white/80 transition-colors hover:text-white">
-                +237 620 914 886
-              </a>
             </div>
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Mile 2 Bamenda ROMZ')}`}
@@ -327,8 +322,8 @@ function StickyCta({
             {itemCount > 0 && <CartBadge count={itemCount} />}
           </button>
           <Link
-            className={`px-3 py-2 text-xs ${['/ice-creams', '/gelatos', '/desserts'].includes(activePath) ? 'btn-blue' : 'btn-ghost'}`}
-            to={activePath === '/ice-creams' ? '/gelatos' : activePath === '/gelatos' ? '/desserts' : '/ice-creams'}
+            className={`px-3 py-2 text-xs ${['/ice-creams', '/gelatos', '/quickbites'].includes(activePath) ? 'btn-blue' : 'btn-ghost'}`}
+            to={activePath === '/ice-creams' ? '/gelatos' : activePath === '/gelatos' ? '/quickbites' : '/ice-creams'}
           >
             Menu
           </Link>

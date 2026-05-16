@@ -1,13 +1,32 @@
 import type React from 'react'
 import { Helmet, HelmetProvider } from 'react-helmet-async'
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { motion, AnimatePresence } from 'framer-motion'
 import { SiteChrome } from './components/SiteChrome'
 import { buildWhatsAppLink } from './lib/whatsapp'
 import { formatXaf, useCart } from './store/cart'
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
+import maplibregl from 'maplibre-gl'
 import { useForm } from 'react-hook-form'
 import { useAdmin } from './store/admin'
+import { X, MapPin, ShoppingBag, Scooter } from 'lucide-react'
+
+const ROMZ_BRANCHES = [
+  {
+    name: 'S-Bend Mile 3',
+    area: 'Mile 3, Nkwen · Bamenda',
+    phone: '237676420347',
+    lng: 10.1333,
+    lat: 5.9667,
+  },
+  {
+    name: 'Sonac Street',
+    area: 'Sonac Street · Bamenda',
+    phone: '237670022105',
+    lng: 10.1500,
+    lat: 5.9600,
+  },
+]
 
 const fadeUp = {
   hidden: { opacity: 0, y: 32 },
@@ -31,7 +50,7 @@ export default function App() {
             <Route index element={<Home />} />
             <Route path="/ice-creams" element={<IceCreamsPage />} />
             <Route path="/gelatos" element={<GelatosPage />} />
-            <Route path="/desserts" element={<DessertsPage />} />
+            <Route path="/quickbites" element={<DessertsPage />} />
             <Route path="/experience" element={<Experience />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/admin/*" element={<AdminShell />} />
@@ -80,16 +99,96 @@ function LuxeH2({ children }: { children: React.ReactNode }) {
 }
 
 function Home() {
+  const navigate = useNavigate()
+  const setOrderMode = useCart((s) => s.setOrderMode)
+  const setPrefilledAddress = useCart((s) => s.setPrefilledAddress)
+  const setSelectedBranchPhone = useCart((s) => s.setSelectedBranchPhone)
+  const [pickupOpen, setPickupOpen] = useState(false)
+  const [deliveryOpen, setDeliveryOpen] = useState(false)
+  const [chosenBranch, setChosenBranch] = useState<typeof ROMZ_BRANCHES[0] | null>(null)
+  const [deliveryAddress, setDeliveryAddress] = useState<string | null>(null)
+
   return (
     <PageShell
       title="ROMZ | Artisan Ice Cream, Gelato & Desserts | Mile 2"
       description="Experience Bamenda's premier 24/7 dessert destination. Artisan ice cream, Italian gelato, fresh pizza, and handcrafted sweet treats at Mile 2. Open always."
     >
-      <Link to="/ice-creams" className="block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
+      {/* Order mode toggle */}
+      <div className="mb-6 flex flex-col items-center gap-3">
+        <p className="font-alternate text-2xl italic text-romz-red">
+          Pick Your Treat
+        </p>
+        <div className="flex w-full max-w-xs items-center gap-3 sm:max-w-sm">
+          <button
+            onClick={() => setDeliveryOpen(true)}
+            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-romz-red px-5 py-3 font-headline text-sm font-semibold tracking-tight text-white shadow-sm transition-all duration-200 hover:bg-romz-red-dark"
+          >
+            <Scooter size={16} />
+            Order Delivery
+          </button>
+          <span className="shrink-0 font-mono text-xs font-semibold text-romz-text-dark/40">OR</span>
+          <button
+            onClick={() => setPickupOpen(true)}
+            className="flex flex-1 items-center justify-center gap-2 rounded-full border border-gray-300 bg-white px-5 py-3 font-headline text-sm font-semibold tracking-tight text-romz-text-dark/70 shadow-sm transition-all duration-200 hover:border-romz-red/40 hover:text-romz-text-dark"
+          >
+            <ShoppingBag size={15} />
+            Takeaway
+          </button>
+        </div>
+
+        {/* Confirmation chips */}
+        <AnimatePresence>
+          {deliveryAddress && (
+            <motion.div
+              key="delivery-chip"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="flex max-w-xs items-center gap-1.5 rounded-full bg-romz-red/8 px-3 py-1.5"
+            >
+              <Scooter size={11} className="shrink-0 text-romz-red" />
+              <span className="truncate font-mono text-[11px] uppercase tracking-widest text-romz-red">
+                {deliveryAddress}
+              </span>
+            </motion.div>
+          )}
+          {chosenBranch && (
+            <motion.div
+              key="pickup-chip"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="flex items-center gap-1.5 rounded-full bg-romz-red/8 px-3 py-1.5"
+            >
+              <MapPin size={11} className="text-romz-red" />
+              <span className="font-mono text-[11px] uppercase tracking-widest text-romz-red">
+                {chosenBranch.name}
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Pickup → branch map */}
+      <BranchPickerModal
+        open={pickupOpen}
+        onClose={() => setPickupOpen(false)}
+        onSelect={(branch) => { setChosenBranch(branch); setPickupOpen(false); setOrderMode('venue'); setSelectedBranchPhone(branch.phone); navigate('/quickbites') }}
+      />
+
+      {/* Delivery → address search */}
+      <DeliveryAddressModal
+        open={deliveryOpen}
+        onClose={() => setDeliveryOpen(false)}
+        onConfirm={(addr) => { setDeliveryAddress(addr); setPrefilledAddress(addr); setOrderMode('delivery'); setDeliveryOpen(false); navigate('/quickbites') }}
+      />
+
+      {/* ── Row 1: Full-width hero ── */}
+      <Link to="/ice-creams" className="block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:rounded-none md:border-0">
         <picture className="block w-full">
           <source media="(max-width: 767px)" srcSet="/assets/Home Page Banner 1 v2.png" />
           <img
-            src="/assets/Home Page Banner 1.png"
+            src="/fassests/Home Page Banner 1.png"
             alt="ROMZ"
             className="w-full"
             fetchPriority="high"
@@ -97,56 +196,66 @@ function Home() {
         </picture>
       </Link>
 
-      <Link to="/ice-creams" className="mt-10 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
-        <img
-          src="/assets/What we are known for Banner 4.png"
-          alt="What we are known for at ROMZ"
-          className="w-full object-cover"
-          loading="eager"
-        />
-      </Link>
+      {/* ── Row 2 desktop: large left 3/5 + two stacked right 2/5 ── */}
+      {/* Mobile: plain stack, untouched */}
+      <div className="md:mt-1 md:flex md:h-[480px] md:gap-2">
+        <Link to="/ice-creams" className="mt-10 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:w-3/5 md:rounded-none md:border-0">
+          <img
+            src="/fassests/Create you Ice Cream banner.png"
+            alt="Create your ice cream at ROMZ"
+            className="w-full object-cover md:h-full"
+            loading="eager"
+          />
+        </Link>
+        <div className="md:flex md:w-2/5 md:flex-col md:gap-2">
+          <Link to="/quickbites" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:flex-1 md:rounded-none md:border-0">
+            <img
+              src="/fassests/Beef Burger Banner.png"
+              alt="Beef Burger"
+              className="w-full object-cover md:h-full"
+              loading="lazy"
+            />
+          </Link>
+          <Link to="/gelatos" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:flex-1 md:rounded-none md:border-0">
+            <img
+              src="/fassests/Mix Gelato sundae Banner.png"
+              alt="Mix Gelato Sundae"
+              className="w-full object-cover md:h-full"
+              loading="lazy"
+            />
+          </Link>
+        </div>
+      </div>
 
-      <Link to="/desserts" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
-        <img
-          src="/assets/What we are known for Banner 1.png"
-          alt="ROMZ — What we are known for"
-          className="w-full object-cover"
-          loading="lazy"
-        />
-      </Link>
+      {/* ── Row 3 desktop: 2 cards side by side + full-width foundation below ── */}
+      {/* Mobile: plain stack, untouched */}
 
-      <Link to="/gelatos" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
-        <img
-          src="/assets/What we are known for Banner 2.png"
-          alt="ROMZ — What we are known for"
-          className="w-full object-cover"
-          loading="lazy"
-        />
-      </Link>
+      {/* Top two cards */}
+      <div className="md:mt-2 md:flex md:gap-2">
+        <Link to="/quickbites" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:flex-1 md:rounded-none md:border-0">
+          <img
+            src="/fassests/Chicken pops and Fries Banner.png"
+            alt="Chicken Pops & Fries"
+            className="w-full"
+            loading="lazy"
+          />
+        </Link>
+        <Link to="/quickbites" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:flex-1 md:rounded-none md:border-0">
+          <img
+            src="/fassests/Milk Shake Banner.png"
+            alt="Milk Shake"
+            className="w-full"
+            loading="lazy"
+          />
+        </Link>
+      </div>
 
-      <Link to="/desserts" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
+      {/* Full-width foundation banner */}
+      <Link to="/quickbites#food-combos" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-2 md:rounded-none md:border-0">
         <img
-          src="/assets/What we are known for Banner 3.png"
-          alt="ROMZ — What we are known for"
-          className="w-full object-cover"
-          loading="lazy"
-        />
-      </Link>
-
-      <Link to="/ice-creams" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
-        <img
-          src="/assets/Home Page Banner 4 copy.png"
-          alt="ROMZ"
-          className="w-full object-cover"
-          loading="lazy"
-        />
-      </Link>
-
-      <Link to="/desserts#food-combos" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
-        <img
-          src="/assets/Banner 3.png"
-          alt="ROMZ Food Combos"
-          className="w-full object-cover"
+          src="/fassests/Medium size crispy Banner.png"
+          alt="Medium Size Crispy"
+          className="w-full"
           loading="lazy"
         />
       </Link>
@@ -163,7 +272,7 @@ function HomeTestimonials() {
       initial="hidden"
       whileInView="visible"
       viewport={{ once: true, amount: 0.2 }}
-      className="mb-14 mt-14"
+      className="mb-4 mt-6"
     >
       <div className="text-center">
         <Link to="/experience" className="chip mx-auto inline-flex cursor-pointer transition-colors duration-200 hover:bg-romz-red/80 hover:text-white">
@@ -171,6 +280,474 @@ function HomeTestimonials() {
         </Link>
       </div>
     </motion.section>
+  )
+}
+
+/* ── Interactive MapLibre map ── */
+function BranchMap({ onMarkerClick }: { onMarkerClick: (branch: typeof ROMZ_BRANCHES[0]) => void }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!containerRef.current) return
+    let isMounted = true
+
+    const map = new maplibregl.Map({
+      container: containerRef.current,
+      style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+      center: [10.1416, 5.9634] as [number, number],
+      zoom: 13.5,
+      attributionControl: false,
+    })
+
+    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right')
+
+    const geolocate = new maplibregl.GeolocateControl({
+      positionOptions: { enableHighAccuracy: true },
+      trackUserLocation: false,
+      showAccuracyCircle: true,
+    })
+    map.addControl(geolocate, 'top-right')
+
+    map.on('load', () => {
+      if (!isMounted) return
+
+      // Dashed route line source
+      map.addSource('route', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] } as GeoJSON.FeatureCollection,
+      })
+      map.addLayer({
+        id: 'route-line',
+        type: 'line',
+        source: 'route',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': '#BE112C', 'line-width': 3, 'line-dasharray': [3, 3] },
+      })
+
+      // Branch markers — clicking fires onMarkerClick
+      ROMZ_BRANCHES.forEach((branch) => {
+        const el = document.createElement('div')
+        el.style.cssText = 'display:inline-flex;flex-direction:column;align-items:center;cursor:pointer;'
+        el.innerHTML = `
+          <div style="position:relative;display:flex;flex-direction:column;align-items:center;">
+            <div class="romz-pin-ring"></div>
+            <div class="romz-pin-ring romz-pin-ring-2"></div>
+            <div style="
+              position:relative;z-index:1;
+              width:58px;height:58px;
+              background:#BE112C;
+              border-radius:50%;
+              border:3px solid #fff;
+              display:flex;align-items:center;justify-content:center;
+              overflow:hidden;
+              box-shadow:0 4px 18px rgba(190,17,44,0.45);
+            ">
+              <img src="/assets/logoromzz-removebg-preview.png"
+                style="width:44px;height:44px;object-fit:contain;"
+                draggable="false" />
+            </div>
+            <div style="
+              position:relative;z-index:1;
+              width:0;height:0;
+              border-left:10px solid transparent;
+              border-right:10px solid transparent;
+              border-top:14px solid #BE112C;
+              margin-top:-2px;
+            "></div>
+          </div>
+        `
+
+        const popup = new maplibregl.Popup({
+          offset: [0, -80],
+          closeButton: false,
+          closeOnClick: false,
+          maxWidth: '160px',
+        }).setHTML(`
+          <div style="font-family:system-ui;text-align:center;padding:2px 0;">
+            <strong style="color:#fff;font-size:12px;display:block;">${branch.name}</strong>
+            <span style="color:#aaa;font-size:10px;">${branch.area}</span>
+          </div>
+        `)
+
+        const marker = new maplibregl.Marker({ element: el, draggable: false })
+          .setLngLat([branch.lng, branch.lat])
+          .setPopup(popup)
+          .addTo(map)
+
+        // Stop ALL pointer events reaching the map (prevents drag on tap)
+        el.addEventListener('pointerdown', (e) => e.stopPropagation())
+        el.addEventListener('mousedown', (e) => e.stopPropagation())
+        el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true })
+        el.addEventListener('click', (e) => {
+          e.stopPropagation()
+          marker.togglePopup()
+          if (isMounted) onMarkerClick(branch)
+        })
+      })
+    })
+
+    // When user locates → draw OSRM route to nearest branch
+    geolocate.on('geolocate', async (e: unknown) => {
+      if (!isMounted) return
+      const { longitude: uLng, latitude: uLat } = (e as GeolocationPosition).coords
+      const nearest = ROMZ_BRANCHES.reduce((a, b) =>
+        Math.hypot(a.lng - uLng, a.lat - uLat) < Math.hypot(b.lng - uLng, b.lat - uLat) ? a : b
+      )
+      try {
+        const res = await fetch(
+          `https://router.project-osrm.org/route/v1/driving/${uLng},${uLat};${nearest.lng},${nearest.lat}?overview=full&geometries=geojson`
+        )
+        const data = await res.json()
+        if (isMounted && data.routes?.[0]?.geometry) {
+          ;(map.getSource('route') as maplibregl.GeoJSONSource).setData(data.routes[0].geometry)
+          map.fitBounds(
+            [
+              [Math.min(uLng, nearest.lng) - 0.01, Math.min(uLat, nearest.lat) - 0.01],
+              [Math.max(uLng, nearest.lng) + 0.01, Math.max(uLat, nearest.lat) + 0.01],
+            ],
+            { padding: 48, duration: 900 }
+          )
+        }
+      } catch { /* silent fail — route is a bonus feature */ }
+    })
+
+    return () => {
+      isMounted = false
+      map.remove()
+    }
+  }, [])
+
+  return <div ref={containerRef} className="w-full h-full" />
+}
+
+/* ── Branch Picker Modal ── */
+function BranchPickerModal({
+  open,
+  onClose,
+  onSelect,
+}: {
+  open: boolean
+  onClose: () => void
+  onSelect: (branch: typeof ROMZ_BRANCHES[0]) => void
+}) {
+  const [activeBranch, setActiveBranch] = useState<typeof ROMZ_BRANCHES[0] | null>(null)
+
+  // Reset active branch each time the modal opens
+  useEffect(() => { if (open) setActiveBranch(null) }, [open])
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <>
+          {/* Backdrop */}
+          <motion.div
+            key="branch-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
+            onClick={onClose}
+          />
+
+          {/* Sheet */}
+          <motion.div
+            key="branch-sheet"
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', stiffness: 360, damping: 36 }}
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88vh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl md:inset-y-0 md:right-0 md:left-auto md:bottom-0 md:w-[460px] md:max-h-none md:rounded-l-3xl md:rounded-tr-none"
+          >
+            {/* Header */}
+            <div className="shrink-0 bg-romz-red px-5 py-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">
+                    Takeaway
+                  </p>
+                  <h2 className="font-headline text-xl font-bold text-white">
+                    Select Location
+                  </h2>
+                </div>
+                <button
+                  onClick={onClose}
+                  aria-label="Close"
+                  className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Location bar */}
+              <div className="mt-3 flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-2.5">
+                <MapPin size={14} className="shrink-0 text-white/70" />
+                <span className="flex-1 font-sans text-sm text-white/90">Bamenda, Cameroon</span>
+              </div>
+            </div>
+
+            {/* Interactive MapLibre map */}
+            <div className="shrink-0 overflow-hidden" style={{ height: 240 }}>
+              <BranchMap onMarkerClick={setActiveBranch} />
+            </div>
+
+            {/* Branch detail — shown only after a pin is tapped */}
+            <div className="flex-1 overflow-y-auto">
+              <AnimatePresence mode="wait">
+                {!activeBranch ? (
+                  <motion.div
+                    key="hint"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="flex flex-col items-center justify-center gap-2 px-5 py-10 text-center"
+                  >
+                    <MapPin size={28} className="text-romz-red/25" />
+                    <p className="font-mono text-xs uppercase tracking-widest text-romz-text-dark/40">
+                      Tap a pin on the map to select your branch
+                    </p>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key={activeBranch.name}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 10 }}
+                    className="flex items-center justify-between gap-4 px-5 py-5"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-romz-red/10">
+                        <MapPin size={15} className="text-romz-red" />
+                      </div>
+                      <div>
+                        <div className="font-headline text-base font-bold text-romz-text-dark">
+                          {activeBranch.name}
+                        </div>
+                        <div className="mt-0.5 font-sans text-xs text-romz-text-dark/55">
+                          {activeBranch.area}
+                        </div>
+                        <div className="mt-1.5 flex items-center gap-1.5">
+                          <span className="inline-flex size-2 rounded-full bg-green-500" />
+                          <span className="font-mono text-[10px] uppercase tracking-widest text-green-600">Open 24/7</span>
+                          {activeBranch === ROMZ_BRANCHES[0] && (
+                            <span className="ml-1 rounded-full bg-romz-red/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest text-romz-red">
+                              Flagship
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => onSelect(activeBranch)}
+                      className="shrink-0 rounded-full bg-romz-red px-4 py-2 font-headline text-sm font-semibold text-white shadow-sm transition-all hover:bg-romz-red-dark active:scale-95"
+                    >
+                      Order Here
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/* ── Delivery Address Modal (MapLibre + Nominatim — free, no key) ── */
+type NominatimResult = { place_id: number; display_name: string; lat: string; lon: string }
+
+function DeliveryAddressModal({
+  open,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean
+  onClose: () => void
+  onConfirm: (address: string) => void
+}) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState('')
+  const [suggestions, setSuggestions] = useState<NominatimResult[]>([])
+  const [mapQuery, setMapQuery] = useState('Bamenda Cameroon')
+  const [address, setAddress] = useState('')
+  const [deliveryInstructions, setDeliveryInstructions] = useState('')
+
+  // Nominatim autocomplete — suggestions dropdown
+  useEffect(() => {
+    if (query.trim().length < 3) { setSuggestions([]); return }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query + ' Bamenda')}&countrycodes=cm&limit=5&bounded=1&viewbox=9.9,5.8,10.4,6.1`,
+          { headers: { 'Accept-Language': 'en' } }
+        )
+        setSuggestions(await res.json())
+      } catch { setSuggestions([]) }
+    }, 450)
+    return () => clearTimeout(timer)
+  }, [query])
+
+  // Debounce map iframe update
+  useEffect(() => {
+    if (query.trim().length < 3) return
+    const timer = setTimeout(() => setMapQuery(query.trim() + ' Bamenda Cameroon'), 700)
+    return () => clearTimeout(timer)
+  }, [query])
+
+  // Focus on open, reset on close
+  useEffect(() => {
+    if (open) setTimeout(() => inputRef.current?.focus(), 300)
+    else { setQuery(''); setSuggestions([]); setMapQuery('Bamenda Cameroon'); setAddress(''); setDeliveryInstructions('') }
+  }, [open])
+
+  const pickSuggestion = (s: NominatimResult) => {
+    const label = s.display_name.split(',').slice(0, 3).join(',').trim()
+    setQuery(label)
+    setAddress(label)
+    setMapQuery(label + ' Cameroon')
+    setSuggestions([])
+  }
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div
+            key="delivery-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
+            onClick={onClose}
+          />
+
+          <motion.div
+            key="delivery-sheet"
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', stiffness: 360, damping: 36 }}
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92vh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl md:inset-y-0 md:right-0 md:left-auto md:bottom-0 md:w-[460px] md:max-h-none md:rounded-l-3xl md:rounded-tr-none"
+          >
+            {/* Header */}
+            <div className="shrink-0 bg-romz-red px-5 py-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">Order Delivery</p>
+                  <h2 className="font-headline text-xl font-bold text-white">Add Delivery Address</h2>
+                </div>
+                <button onClick={onClose} aria-label="Close"
+                  className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25">
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            {/* Search input + autocomplete */}
+            <div className="relative shrink-0 px-5 pt-5 pb-3">
+              <label className="mb-2 block font-headline text-sm font-semibold text-romz-text-dark">
+                Search location <span className="text-romz-red">*</span>
+              </label>
+              <div className="relative">
+                <input
+                  ref={inputRef}
+                  value={query}
+                  onChange={(e) => { setQuery(e.target.value); setAddress('') }}
+                  placeholder="Quarter, street or landmark in Bamenda…"
+                  className="w-full rounded-2xl border border-gray-200 bg-gray-50 py-3.5 pl-4 pr-11 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50 focus:bg-white"
+                />
+                <div className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-romz-text-dark/35">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                </div>
+              </div>
+              <AnimatePresence>
+                {suggestions.length > 0 && (
+                  <motion.ul
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    className="absolute left-5 right-5 z-20 mt-1 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl"
+                  >
+                    {suggestions.map((s) => {
+                      const parts = s.display_name.split(',')
+                      return (
+                        <li key={s.place_id}>
+                          <button
+                            onClick={() => pickSuggestion(s)}
+                            className="flex w-full items-start gap-3 border-b border-gray-100 px-4 py-3 text-left transition-colors last:border-0 hover:bg-romz-red/5"
+                          >
+                            <MapPin size={13} className="mt-0.5 shrink-0 text-romz-red/60" />
+                            <div>
+                              <div className="text-sm font-medium text-romz-text-dark">{parts[0]}</div>
+                              <div className="text-xs text-romz-text-dark/45">{parts.slice(1, 3).join(',').trim()}</div>
+                            </div>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </motion.ul>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Scrollable body: Google Map + form fields */}
+            <div className="flex-1 overflow-y-auto">
+              {/* Google Maps iframe — updates as user types */}
+              <iframe
+                key={mapQuery}
+                title="Delivery location map"
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=15&output=embed`}
+                className="w-full"
+                style={{ height: 340, border: 0, display: 'block' }}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+
+              {/* Delivery detail fields */}
+              <div className="space-y-3 px-5 py-5">
+                <p className="text-xs text-romz-text-dark/50">
+                  Can't find your address using the map?{' '}
+                  <span className="font-semibold text-romz-red">Enter below.</span>
+                </p>
+
+                <div>
+                  <label className="mb-1.5 block font-headline text-xs font-semibold text-romz-text-dark">
+                    Address <span className="text-romz-red">*</span>
+                  </label>
+                  <input
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Quarter, street or landmark…"
+                    className="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50 focus:bg-white"
+                  />
+                </div>
+
+              </div>
+            </div>
+
+            {/* Footer CTA */}
+            <div className="shrink-0 border-t border-gray-100 bg-white px-5 py-4">
+              <button
+                disabled={!address.trim()}
+                onClick={() => {
+                  const parts = [
+                    address.trim(),
+                    deliveryInstructions.trim() ? `Note: ${deliveryInstructions.trim()}` : '',
+                  ].filter(Boolean)
+                  onConfirm(parts.join(' · '))
+                }}
+                className="btn-blue w-full py-3.5 text-sm disabled:opacity-40"
+              >
+                Continue
+              </button>
+              <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-widest text-romz-text-dark/35">
+                Delivering within Bamenda area
+              </p>
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
   )
 }
 
@@ -191,9 +768,10 @@ const CONFIGURATOR_DATA = {
 
 function IceCreamsPage() {
   const addCustom = useCart((s) => s.addCustom)
-  const defaultServer = { id: 'custom-creation', name: 'Custom Scoop Selection', priceXaf: 500 }
+  const defaultServer = { id: 'custom-creation', name: 'Custom Scoop Selection', priceXaf: 1500 }
   const [selectedServer] = useState<{ id: string; name: string; priceXaf: number }>(defaultServer)
   const [selectedFlavors, setSelectedFlavors] = useState<string[]>([])
+  const iceCreamPrice = selectedFlavors.length === 3 ? 2000 : 1500
   const [selectedToppings, setSelectedToppings] = useState<string[]>([])
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [isSuccess, setIsSuccess] = useState(false)
@@ -218,7 +796,7 @@ function IceCreamsPage() {
       setErrorMsg('Please choose at least one flavor or topping.')
       return
     }
-    addCustom(selectedServer, {
+    addCustom({ ...selectedServer, priceXaf: iceCreamPrice }, {
       server: selectedServer.name,
       flavors: selectedFlavors,
       toppings: selectedToppings,
@@ -303,7 +881,7 @@ function IceCreamsPage() {
           <section>
             <div className="mb-6 flex items-center gap-3">
               <span className="flex size-8 items-center justify-center rounded-full bg-romz-red text-white font-mono text-sm">1</span>
-              <h3 className="font-headline text-xl font-bold">Pick your 2 flavors</h3>
+              <h3 className="font-headline text-xl font-bold">Pick 2 – 3 Flavors</h3>
             </div>
             <div className="space-y-6">
               {Object.entries(CONFIGURATOR_DATA.flavors).map(([cat, list]) => (
@@ -313,8 +891,8 @@ function IceCreamsPage() {
                     {list.map((f) => (
                       <button
                         key={f}
-                        onClick={() => toggleItem(selectedFlavors, f, 2, setSelectedFlavors)}
-                        className={`rounded-full border px-4 py-2 text-sm font-medium transition-all ${
+                        onClick={() => toggleItem(selectedFlavors, f, 3, setSelectedFlavors)}
+                        className={`rounded-full border px-4 py-2 text-sm md:px-8 md:py-4 md:text-lg font-medium transition-all ${
                           selectedFlavors.includes(f)
                             ? 'bg-romz-red border-romz-red text-white shadow-md'
                             : 'bg-white border-gray-200 text-romz-text-dark hover:border-romz-red/30'
@@ -340,7 +918,7 @@ function IceCreamsPage() {
                 <button
                   key={t}
                   onClick={() => toggleItem(selectedToppings, t, 2, setSelectedToppings)}
-                  className={`rounded-full border px-4 py-2 text-sm font-medium transition-all ${
+                  className={`rounded-full border px-4 py-2 text-sm md:px-8 md:py-4 md:text-lg font-medium transition-all ${
                     selectedToppings.includes(t)
                       ? 'bg-romz-red border-romz-red text-white shadow-md'
                       : 'bg-white border-gray-200 text-romz-text-dark hover:border-romz-red/30'
@@ -371,14 +949,14 @@ function IceCreamsPage() {
                 onClick={handleAdd}
                 className={`btn-blue flex-1 py-4 text-center transition-all disabled:opacity-40 disabled:grayscale ${isSuccess ? 'scale-105 bg-green-600' : ''}`}
               >
-                {isSuccess ? 'Added to Cart! ✓' : `Add Custom Ice Cream — ${formatXaf(selectedServer.priceXaf)}`}
+                {isSuccess ? 'Added to Cart! ✓' : `Add Custom Ice Cream — ${formatXaf(iceCreamPrice)}`}
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="mx-auto max-w-4xl px-4 -mb-24">
+      <div className="mx-auto max-w-4xl px-4">
         <img
           src="/assets/ice cream banner 12.png"
           alt="ROMZ Ice Cream"
@@ -544,7 +1122,7 @@ function GelatosPage() {
           <GelatoSundaeCard />
         </div>
 
-        <div className="mt-10 -mb-24 overflow-hidden rounded-luxeLg border border-gray-200">
+        <div className="mt-10 overflow-hidden rounded-luxeLg border border-gray-200">
           <img
             src="/assets/What we are known for Banner 2.png"
             alt="ROMZ — What we are known for"
@@ -783,23 +1361,16 @@ function Experience() {
       title="ROMZ Customer Experiences"
       description="Read what food lovers say about ROMZ’s ice creams, gelatos, and savory treats. Pure testimonials – a wall of sweet satisfaction."
     >
-      <section className="overflow-hidden rounded-luxeLg border border-gray-200">
+      <Link to="/quickbites" className="block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
         <img
-          src="/assets/ice cream banner 12.png"
+          src="/fassests/Shawarma Wraps Banner.png"
           alt="ROMZ Experience"
           className="w-full"
           fetchPriority="high"
         />
-      </section>
+      </Link>
       <div className="mx-auto max-w-7xl pt-8 sm:pt-12">
         <div className="mb-12 text-center md:mb-16">
-          <div className="chip inline-flex mb-4">Guest Reviews</div>
-          <h1 className="font-headline text-4xl font-bold tracking-tight text-romz-text-dark sm:text-5xl lg:text-6xl">
-            Word of Mouth
-          </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-base text-romz-text-dark/70 sm:text-lg">
-            Don't just take our word for it. Here is what Bamenda is saying about our artisan scoops, handcrafted desserts, and curated vibes.
-          </p>
           <div className="mt-8 flex justify-center">
             <GoogleReviewDropdown />
           </div>
@@ -810,6 +1381,17 @@ function Experience() {
             <ReviewCard key={r.id} {...r} />
           ))}
         </div>
+      </div>
+
+      <div className="mx-auto max-w-4xl px-4">
+        <Link to="/ice-creams" className="block transition-opacity duration-300 hover:opacity-90">
+          <img
+            src="/assets/Home Page Banner 2.png"
+            alt="ROMZ"
+            className="w-full overflow-hidden rounded-luxeLg border border-gray-200"
+            loading="lazy"
+          />
+        </Link>
       </div>
     </PageShell>
   )
@@ -1290,49 +1872,71 @@ function Field({
 }
 
 function ContactBlock() {
-  const mapQuery = encodeURIComponent('Mile 2 Bamenda ROMZ')
+  const [activeBranch, setActiveBranch] = useState(ROMZ_BRANCHES[0])
+
+  const googleMapSrc: Record<string, string> = {
+    'S-Bend Mile 3': 'https://maps.google.com/maps?q=Mile+3+S-Bend+Nkwen+Bamenda+Cameroon&z=16&output=embed',
+    'Sonac Street':  'https://maps.google.com/maps?q=Sonac+Street+Commercial+Avenue+Bamenda+Cameroon&z=16&output=embed',
+  }
+
   return (
     <div className="mt-10 grid gap-6 lg:grid-cols-5">
+      {/* Branch list */}
       <div className="card p-4 lg:col-span-2 sm:p-6 lg:p-8">
         <div className="font-headline text-lg font-semibold tracking-tight text-romz-text-dark">
           Our Branches
         </div>
-        <div className="mt-6 grid gap-8">
-          {/* Sonac Street Branch */}
-          <div className="grid gap-4 text-sm text-romz-text-dark/80">
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-romz-red">Sonac Street Branch</div>
-              <div className="mt-2 font-headline font-semibold text-romz-text-dark">Commercial Avenue</div>
-              <div className="mt-1">Sonac Street, Bamenda</div>
-            </div>
+
+        <div className="mt-6 grid gap-0">
+          {/* Sonac Street */}
+          <div className="grid gap-3 text-sm text-romz-text-dark/80 pb-6">
+            <button
+              onClick={() => setActiveBranch(ROMZ_BRANCHES[1])}
+              className={[
+                'inline-flex w-fit items-center rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] transition-all',
+                activeBranch === ROMZ_BRANCHES[1]
+                  ? 'bg-romz-red text-white'
+                  : 'border border-romz-red/30 text-romz-red hover:bg-romz-red/5',
+              ].join(' ')}
+            >
+              Sonac Street Branch
+            </button>
+            <div className="font-headline font-semibold text-romz-text-dark">Commercial Avenue</div>
+            <div>Sonac Street, Bamenda</div>
           </div>
 
           <div className="h-px bg-gray-100" />
 
-          {/* S-Bend Branch */}
-          <div className="grid gap-4 text-sm text-romz-text-dark/80">
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-romz-red">S-Bend Branch</div>
-              <div className="mt-2 font-headline font-semibold text-romz-text-dark">Mile 2 Central</div>
-              <div className="mt-1">S-Bend, Bamenda</div>
-            </div>
+          {/* S-Bend */}
+          <div className="grid gap-3 text-sm text-romz-text-dark/80 pt-6">
+            <button
+              onClick={() => setActiveBranch(ROMZ_BRANCHES[0])}
+              className={[
+                'inline-flex w-fit items-center rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] transition-all',
+                activeBranch === ROMZ_BRANCHES[0]
+                  ? 'bg-romz-red text-white'
+                  : 'border border-romz-red/30 text-romz-red hover:bg-romz-red/5',
+              ].join(' ')}
+            >
+              S-Bend Branch
+            </button>
+            <div className="font-headline font-semibold text-romz-text-dark">Mile 2 Central</div>
+            <div>S-Bend, Bamenda</div>
           </div>
-        </div>
-
-        <div className="mt-8 pt-2">
-          <a className="btn-blue w-full flex items-center justify-center gap-2" href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`}>
-            Open in Google Maps
-          </a>
         </div>
       </div>
 
+      {/* Google Maps iframe — switches on branch button click */}
       <div className="card overflow-hidden lg:col-span-3">
         <iframe
-          title="Map"
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
+          key={activeBranch.name}
+          title={activeBranch.name}
+          src={googleMapSrc[activeBranch.name]}
           className="h-[450px] w-full"
-          src={`https://www.google.com/maps?q=${mapQuery}&output=embed`}
+          style={{ border: 0 }}
+          loading="lazy"
+          allowFullScreen
+          referrerPolicy="no-referrer-when-downgrade"
         />
       </div>
     </div>

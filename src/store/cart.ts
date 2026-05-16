@@ -24,6 +24,15 @@ type CartState = {
   lines: CartLine[]
   note: string
   setNote: (note: string) => void
+  /** 'delivery' | 'venue' — set from the home page order mode buttons */
+  orderMode: 'delivery' | 'venue'
+  setOrderMode: (mode: 'delivery' | 'venue') => void
+  /** Pre-filled delivery address from the DeliveryAddressModal */
+  prefilledAddress: string
+  setPrefilledAddress: (address: string) => void
+  /** Phone of branch chosen on home page map — pre-selects WhatsApp recipient */
+  selectedBranchPhone: string
+  setSelectedBranchPhone: (phone: string) => void
   /** Add a standard item */
   add: (item: MenuItem) => void
   /** Add a custom configuration item with a unique hash-based ID */
@@ -37,6 +46,12 @@ export const useCart = create<CartState>((set, get) => ({
   lines: [],
   note: '',
   setNote: (note) => set({ note }),
+  orderMode: 'delivery',
+  setOrderMode: (mode) => set({ orderMode: mode }),
+  prefilledAddress: '',
+  setPrefilledAddress: (address) => set({ prefilledAddress: address }),
+  selectedBranchPhone: '',
+  setSelectedBranchPhone: (phone) => set({ selectedBranchPhone: phone }),
   add: (item) => {
     const lines = get().lines.slice()
     const idx = lines.findIndex((l) => l.item.id === item.id && !l.metadata)
