@@ -6,27 +6,51 @@ import { SiteChrome } from './components/SiteChrome'
 import { buildWhatsAppLink } from './lib/whatsapp'
 import { formatXaf, useCart } from './store/cart'
 import { useState, useRef, useEffect } from 'react'
-import maplibregl from 'maplibre-gl'
+import { loadGoogleMaps } from './lib/gmaps'
 import { useForm } from 'react-hook-form'
 import { useAdmin } from './store/admin'
 import { X, MapPin, ShoppingBag, Scooter } from 'lucide-react'
+import { UNSPLASH } from './lib/unsplash'
 
 const ROMZ_BRANCHES = [
   {
     name: 'S-Bend Mile 3',
     area: 'Mile 3, Nkwen · Bamenda',
-    phone: '237676420347',
-    lng: 10.1333,
-    lat: 5.9667,
+    phone: '237650381612',
+    lng: 10.1757678,
+    lat: 5.9732822,
   },
   {
     name: 'Sonac Street',
     area: 'Sonac Street · Bamenda',
-    phone: '237670022105',
-    lng: 10.1500,
-    lat: 5.9600,
+    phone: '237682299735',
+    lng: 10.1528,
+    lat: 5.9613,
   },
 ]
+
+function getDeliveryEta(dest: google.maps.LatLng, cb: (text: string) => void) {
+  new google.maps.DistanceMatrixService().getDistanceMatrix(
+    {
+      origins: ROMZ_BRANCHES.map(b => new google.maps.LatLng(b.lat, b.lng)),
+      destinations: [dest],
+      travelMode: google.maps.TravelMode.DRIVING,
+    },
+    (res, status) => {
+      if (status !== 'OK' || !res) return
+      let bestSecs = Infinity
+      let bestText = ''
+      res.rows.forEach(row => {
+        const el = row.elements[0]
+        if (el.status === 'OK' && el.duration.value < bestSecs) {
+          bestSecs = el.duration.value
+          bestText = `~${el.duration.text} · ${el.distance.text}`
+        }
+      })
+      if (bestText) cb(bestText)
+    }
+  )
+}
 
 const fadeUp = {
   hidden: { opacity: 0, y: 32 },
@@ -51,6 +75,7 @@ export default function App() {
             <Route path="/ice-creams" element={<IceCreamsPage />} />
             <Route path="/gelatos" element={<GelatosPage />} />
             <Route path="/quickbites" element={<DessertsPage />} />
+            <Route path="/desserts" element={<SweetsPage />} />
             <Route path="/experience" element={<Experience />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/admin/*" element={<AdminShell />} />
@@ -72,7 +97,7 @@ function PageShell({
   children: React.ReactNode
 }) {
   return (
-    <SiteChrome brandName="Romz" phoneLabel="Call: +237 620 914 886">
+    <SiteChrome brandName="Romz">
       <Helmet>
         <title>{title}</title>
         <meta name="description" content={description} />
@@ -283,137 +308,135 @@ function HomeTestimonials() {
   )
 }
 
-/* ── Interactive MapLibre map ── */
+/* ── Interactive Google Map (branch picker) ── */
+const DARK_MAP_STYLE: google.maps.MapTypeStyle[] = [
+  { elementType: 'geometry', stylers: [{ color: '#1a1a2e' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#1a1a2e' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#9e9e9e' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2d2d44' }] },
+  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#8a8a8a' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0d1b2a' }] },
+  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#1e1e32' }] },
+  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#757575' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#1a2e1a' }] },
+  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#2a2a3e' }] },
+  { featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{ color: '#3a3a5c' }] },
+]
+
 function BranchMap({ onMarkerClick }: { onMarkerClick: (branch: typeof ROMZ_BRANCHES[0]) => void }) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const cbRef = useRef(onMarkerClick)
+  cbRef.current = onMarkerClick
 
   useEffect(() => {
     if (!containerRef.current) return
-    let isMounted = true
+    let mounted = true
+    const overlays: google.maps.OverlayView[] = []
+    let dirRenderer: google.maps.DirectionsRenderer
 
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
-      center: [10.1416, 5.9634] as [number, number],
-      zoom: 13.5,
-      attributionControl: false,
-    })
+    loadGoogleMaps().then(() => {
+      if (!mounted || !containerRef.current) return
 
-    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right')
-
-    const geolocate = new maplibregl.GeolocateControl({
-      positionOptions: { enableHighAccuracy: true },
-      trackUserLocation: false,
-      showAccuracyCircle: true,
-    })
-    map.addControl(geolocate, 'top-right')
-
-    map.on('load', () => {
-      if (!isMounted) return
-
-      // Dashed route line source
-      map.addSource('route', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] } as GeoJSON.FeatureCollection,
-      })
-      map.addLayer({
-        id: 'route-line',
-        type: 'line',
-        source: 'route',
-        layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': '#BE112C', 'line-width': 3, 'line-dasharray': [3, 3] },
-      })
-
-      // Branch markers — clicking fires onMarkerClick
-      ROMZ_BRANCHES.forEach((branch) => {
-        const el = document.createElement('div')
-        el.style.cssText = 'display:inline-flex;flex-direction:column;align-items:center;cursor:pointer;'
-        el.innerHTML = `
-          <div style="position:relative;display:flex;flex-direction:column;align-items:center;">
-            <div class="romz-pin-ring"></div>
-            <div class="romz-pin-ring romz-pin-ring-2"></div>
-            <div style="
-              position:relative;z-index:1;
-              width:58px;height:58px;
-              background:#BE112C;
-              border-radius:50%;
-              border:3px solid #fff;
-              display:flex;align-items:center;justify-content:center;
-              overflow:hidden;
-              box-shadow:0 4px 18px rgba(190,17,44,0.45);
-            ">
-              <img src="/assets/logoromzz-removebg-preview.png"
-                style="width:44px;height:44px;object-fit:contain;"
-                draggable="false" />
-            </div>
-            <div style="
-              position:relative;z-index:1;
-              width:0;height:0;
-              border-left:10px solid transparent;
-              border-right:10px solid transparent;
-              border-top:14px solid #BE112C;
-              margin-top:-2px;
-            "></div>
-          </div>
-        `
-
-        const popup = new maplibregl.Popup({
-          offset: [0, -80],
-          closeButton: false,
-          closeOnClick: false,
-          maxWidth: '160px',
-        }).setHTML(`
-          <div style="font-family:system-ui;text-align:center;padding:2px 0;">
-            <strong style="color:#fff;font-size:12px;display:block;">${branch.name}</strong>
-            <span style="color:#aaa;font-size:10px;">${branch.area}</span>
-          </div>
-        `)
-
-        const marker = new maplibregl.Marker({ element: el, draggable: false })
-          .setLngLat([branch.lng, branch.lat])
-          .setPopup(popup)
-          .addTo(map)
-
-        // Stop ALL pointer events reaching the map (prevents drag on tap)
-        el.addEventListener('pointerdown', (e) => e.stopPropagation())
-        el.addEventListener('mousedown', (e) => e.stopPropagation())
-        el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true })
-        el.addEventListener('click', (e) => {
-          e.stopPropagation()
-          marker.togglePopup()
-          if (isMounted) onMarkerClick(branch)
-        })
-      })
-    })
-
-    // When user locates → draw OSRM route to nearest branch
-    geolocate.on('geolocate', async (e: unknown) => {
-      if (!isMounted) return
-      const { longitude: uLng, latitude: uLat } = (e as GeolocationPosition).coords
-      const nearest = ROMZ_BRANCHES.reduce((a, b) =>
-        Math.hypot(a.lng - uLng, a.lat - uLat) < Math.hypot(b.lng - uLng, b.lat - uLat) ? a : b
-      )
-      try {
-        const res = await fetch(
-          `https://router.project-osrm.org/route/v1/driving/${uLng},${uLat};${nearest.lng},${nearest.lat}?overview=full&geometries=geojson`
-        )
-        const data = await res.json()
-        if (isMounted && data.routes?.[0]?.geometry) {
-          ;(map.getSource('route') as maplibregl.GeoJSONSource).setData(data.routes[0].geometry)
-          map.fitBounds(
-            [
-              [Math.min(uLng, nearest.lng) - 0.01, Math.min(uLat, nearest.lat) - 0.01],
-              [Math.max(uLng, nearest.lng) + 0.01, Math.max(uLat, nearest.lat) + 0.01],
-            ],
-            { padding: 48, duration: 900 }
-          )
+      // Defined here so google.maps.OverlayView is available
+      class RomzPinOverlay extends google.maps.OverlayView {
+        private pos: google.maps.LatLng
+        private el: HTMLDivElement | null = null
+        private cb: () => void
+        constructor(pos: google.maps.LatLng, cb: () => void) { super(); this.pos = pos; this.cb = cb }
+        onAdd() {
+          const el = document.createElement('div')
+          el.style.cssText = 'position:absolute;cursor:pointer;transform:translate(-50%,-100%);user-select:none;'
+          el.innerHTML = `
+            <div style="display:flex;flex-direction:column;align-items:center;">
+              <div style="width:54px;height:54px;background:#BE112C;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 4px 20px rgba(190,17,44,0.6);">
+                <img src="/assets/logoromzz-removebg-preview.png" style="width:42px;height:42px;object-fit:contain;" draggable="false" />
+              </div>
+              <div style="width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:13px solid #BE112C;margin-top:-1px;filter:drop-shadow(0 3px 3px rgba(190,17,44,0.35));"></div>
+            </div>`
+          el.addEventListener('click', (e) => { e.stopPropagation(); this.cb() })
+          el.addEventListener('pointerdown', (e) => e.stopPropagation())
+          el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true })
+          this.el = el
+          this.getPanes()!.overlayMouseTarget.appendChild(el)
         }
-      } catch { /* silent fail — route is a bonus feature */ }
+        draw() {
+          if (!this.el) return
+          const pt = this.getProjection().fromLatLngToDivPixel(this.pos)
+          if (pt) { this.el.style.left = `${pt.x}px`; this.el.style.top = `${pt.y}px` }
+        }
+        onRemove() { this.el?.parentNode?.removeChild(this.el); this.el = null }
+      }
+
+      const bounds = new google.maps.LatLngBounds()
+      ROMZ_BRANCHES.forEach(b => bounds.extend({ lat: b.lat, lng: b.lng }))
+
+      const map = new google.maps.Map(containerRef.current, {
+        center: bounds.getCenter(),
+        zoom: 13,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: false,
+        styles: DARK_MAP_STYLE,
+      })
+
+      map.fitBounds(bounds, { top: 80, bottom: 80, left: 60, right: 60 })
+
+      dirRenderer = new google.maps.DirectionsRenderer({
+        map,
+        suppressMarkers: true,
+        polylineOptions: { strokeColor: '#BE112C', strokeWeight: 4, strokeOpacity: 0.9 },
+      })
+
+      ROMZ_BRANCHES.forEach((branch) => {
+        const info = new google.maps.InfoWindow({
+          content: `<div style="font-family:system-ui;padding:2px 4px;min-width:120px;">
+            <div style="font-weight:700;font-size:13px;color:#111;">${branch.name}</div>
+            <div style="font-size:11px;color:#666;margin-top:2px;">${branch.area}</div>
+          </div>`,
+        })
+
+        const overlay = new RomzPinOverlay(
+          new google.maps.LatLng(branch.lat, branch.lng),
+          () => {
+            info.setPosition({ lat: branch.lat, lng: branch.lng })
+            info.open(map)
+            cbRef.current(branch)
+          }
+        )
+        overlay.setMap(map)
+        overlays.push(overlay)
+      })
+
+      // Geolocation + Google Directions routing
+      if (navigator.geolocation) {
+        const geoBtn = document.createElement('button')
+        geoBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/><circle cx="12" cy="12" r="8" opacity=".25"/></svg>`
+        geoBtn.style.cssText = 'background:#fff;border:none;border-radius:6px;padding:8px 9px;margin:0 10px 10px 0;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;'
+        geoBtn.title = 'My location'
+        geoBtn.addEventListener('click', () => {
+          navigator.geolocation.getCurrentPosition((pos) => {
+            if (!mounted) return
+            const me = { lat: pos.coords.latitude, lng: pos.coords.longitude }
+            const nearest = ROMZ_BRANCHES.reduce((a, b) =>
+              Math.hypot(a.lat - me.lat, a.lng - me.lng) < Math.hypot(b.lat - me.lat, b.lng - me.lng) ? a : b
+            )
+            new google.maps.DirectionsService().route(
+              { origin: me, destination: { lat: nearest.lat, lng: nearest.lng }, travelMode: google.maps.TravelMode.DRIVING },
+              (result, status) => {
+                if (mounted && status === google.maps.DirectionsStatus.OK && result) {
+                  dirRenderer.setDirections(result)
+                }
+              }
+            )
+          })
+        })
+        map.controls[google.maps.ControlPosition.RIGHT_BOTTOM].push(geoBtn)
+      }
     })
 
     return () => {
-      isMounted = false
-      map.remove()
+      mounted = false
+      overlays.forEach(o => o.setMap(null))
     }
   }, [])
 
@@ -512,36 +535,39 @@ function BranchPickerModal({
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 10 }}
-                    className="flex items-center justify-between gap-4 px-5 py-5"
+                    className="flex flex-col"
                   >
-                    <div className="flex items-start gap-3">
-                      <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-romz-red/10">
-                        <MapPin size={15} className="text-romz-red" />
+                    {/* Branch details + CTA */}
+                    <div className="flex items-center justify-between gap-4 px-5 py-5">
+                      <div className="flex items-start gap-3">
+                        <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-romz-red/10">
+                          <MapPin size={15} className="text-romz-red" />
+                        </div>
+                        <div>
+                          <div className="font-headline text-base font-bold text-romz-text-dark">
+                            {activeBranch.name}
+                          </div>
+                          <div className="mt-0.5 font-sans text-xs text-romz-text-dark/55">
+                            {activeBranch.area}
+                          </div>
+                          <div className="mt-1.5 flex items-center gap-1.5">
+                            <span className="inline-flex size-2 rounded-full bg-green-500" />
+                            <span className="font-mono text-[10px] uppercase tracking-widest text-green-600">Open 24/7</span>
+                            {activeBranch === ROMZ_BRANCHES[0] && (
+                              <span className="ml-1 rounded-full bg-romz-red/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest text-romz-red">
+                                Flagship
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <div className="font-headline text-base font-bold text-romz-text-dark">
-                          {activeBranch.name}
-                        </div>
-                        <div className="mt-0.5 font-sans text-xs text-romz-text-dark/55">
-                          {activeBranch.area}
-                        </div>
-                        <div className="mt-1.5 flex items-center gap-1.5">
-                          <span className="inline-flex size-2 rounded-full bg-green-500" />
-                          <span className="font-mono text-[10px] uppercase tracking-widest text-green-600">Open 24/7</span>
-                          {activeBranch === ROMZ_BRANCHES[0] && (
-                            <span className="ml-1 rounded-full bg-romz-red/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest text-romz-red">
-                              Flagship
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                      <button
+                        onClick={() => onSelect(activeBranch)}
+                        className="shrink-0 rounded-full bg-romz-red px-4 py-2 font-headline text-sm font-semibold text-white shadow-sm transition-all hover:bg-romz-red/90 active:scale-95"
+                      >
+                        Order Here
+                      </button>
                     </div>
-                    <button
-                      onClick={() => onSelect(activeBranch)}
-                      className="shrink-0 rounded-full bg-romz-red px-4 py-2 font-headline text-sm font-semibold text-white shadow-sm transition-all hover:bg-romz-red-dark active:scale-95"
-                    >
-                      Order Here
-                    </button>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -553,9 +579,7 @@ function BranchPickerModal({
   )
 }
 
-/* ── Delivery Address Modal (MapLibre + Nominatim — free, no key) ── */
-type NominatimResult = { place_id: number; display_name: string; lat: string; lon: string }
-
+/* ── Delivery Address Modal (Google Maps JS API + Places Autocomplete) ── */
 function DeliveryAddressModal({
   open,
   onClose,
@@ -566,47 +590,117 @@ function DeliveryAddressModal({
   onConfirm: (address: string) => void
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
-  const [query, setQuery] = useState('')
-  const [suggestions, setSuggestions] = useState<NominatimResult[]>([])
-  const [mapQuery, setMapQuery] = useState('Bamenda Cameroon')
+  const mapContainerRef = useRef<HTMLDivElement>(null)
+  const mapInstanceRef = useRef<google.maps.Map | null>(null)
+  const markerRef = useRef<google.maps.Marker | null>(null)
+  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null)
   const [address, setAddress] = useState('')
-  const [deliveryInstructions, setDeliveryInstructions] = useState('')
+  const [etaText, setEtaText] = useState<string | null>(null)
+  const [locating, setLocating] = useState(false)
+  const [geoError, setGeoError] = useState<string | null>(null)
 
-  // Nominatim autocomplete — suggestions dropdown
-  useEffect(() => {
-    if (query.trim().length < 3) { setSuggestions([]); return }
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query + ' Bamenda')}&countrycodes=cm&limit=5&bounded=1&viewbox=9.9,5.8,10.4,6.1`,
-          { headers: { 'Accept-Language': 'en' } }
+  const handleUseLocation = () => {
+    if (!navigator.geolocation) return
+    setLocating(true)
+    setGeoError(null)
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          await loadGoogleMaps()
+          const latLng = new google.maps.LatLng(pos.coords.latitude, pos.coords.longitude)
+
+          // Move map immediately — don't wait for geocoding
+          mapInstanceRef.current?.panTo(latLng)
+          mapInstanceRef.current?.setZoom(16)
+          markerRef.current?.setPosition(latLng)
+          markerRef.current?.setVisible(true)
+
+          new google.maps.Geocoder().geocode({ location: latLng }, (results, status) => {
+            setLocating(false)
+            const label =
+              status === 'OK' && results?.[0]
+                ? results[0].formatted_address
+                : `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`
+            setAddress(label)
+            if (inputRef.current) inputRef.current.value = label
+            getDeliveryEta(latLng, setEtaText)
+          })
+        } catch {
+          setLocating(false)
+          setGeoError('Could not load map. Try searching manually.')
+        }
+      },
+      (err) => {
+        setLocating(false)
+        setGeoError(
+          err.code === 1
+            ? 'Location access denied — allow it in your browser (lock icon in address bar).'
+            : err.code === 2
+            ? 'Location unavailable — check Windows Settings → Privacy → Location is enabled.'
+            : 'Location timed out — check your connection or search manually.'
         )
-        setSuggestions(await res.json())
-      } catch { setSuggestions([]) }
-    }, 450)
-    return () => clearTimeout(timer)
-  }, [query])
+      },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
+    )
+  }
 
-  // Debounce map iframe update
+  // Reset everything when modal closes
   useEffect(() => {
-    if (query.trim().length < 3) return
-    const timer = setTimeout(() => setMapQuery(query.trim() + ' Bamenda Cameroon'), 700)
-    return () => clearTimeout(timer)
-  }, [query])
-
-  // Focus on open, reset on close
-  useEffect(() => {
-    if (open) setTimeout(() => inputRef.current?.focus(), 300)
-    else { setQuery(''); setSuggestions([]); setMapQuery('Bamenda Cameroon'); setAddress(''); setDeliveryInstructions('') }
+    if (!open) {
+      setAddress('')
+      setEtaText(null)
+      setLocating(false)
+      setGeoError(null)
+      if (inputRef.current) inputRef.current.value = ''
+      mapInstanceRef.current = null
+      markerRef.current = null
+      autocompleteRef.current = null
+    }
   }, [open])
 
-  const pickSuggestion = (s: NominatimResult) => {
-    const label = s.display_name.split(',').slice(0, 3).join(',').trim()
-    setQuery(label)
-    setAddress(label)
-    setMapQuery(label + ' Cameroon')
-    setSuggestions([])
-  }
+  // Init map + Places Autocomplete once the DOM is ready
+  useEffect(() => {
+    if (!open) return
+    let mounted = true
+    const timer = setTimeout(() => {
+      if (!mounted || !mapContainerRef.current || !inputRef.current) return
+      loadGoogleMaps().then(() => {
+        if (!mounted || !mapContainerRef.current || !inputRef.current) return
+
+        const map = new google.maps.Map(mapContainerRef.current, {
+          center: { lat: 5.9634, lng: 10.1416 },
+          zoom: 13,
+          mapTypeControl: false,
+          streetViewControl: false,
+          fullscreenControl: false,
+        })
+        mapInstanceRef.current = map
+
+        const marker = new google.maps.Marker({ map, visible: false })
+        markerRef.current = marker
+
+        const ac = new google.maps.places.Autocomplete(inputRef.current, {
+          componentRestrictions: { country: 'cm' },
+          fields: ['geometry', 'formatted_address', 'name'],
+        })
+        autocompleteRef.current = ac
+
+        ac.addListener('place_changed', () => {
+          const place = ac.getPlace()
+          if (!place.geometry?.location) return
+          const label = place.formatted_address ?? place.name ?? ''
+          setAddress(label)
+          map.panTo(place.geometry.location)
+          map.setZoom(16)
+          marker.setPosition(place.geometry.location)
+          marker.setVisible(true)
+          getDeliveryEta(place.geometry.location, setEtaText)
+        })
+      })
+    }, 100)
+    return () => { mounted = false; clearTimeout(timer) }
+  }, [open])
 
   return (
     <AnimatePresence>
@@ -643,16 +737,34 @@ function DeliveryAddressModal({
               </div>
             </div>
 
-            {/* Search input + autocomplete */}
-            <div className="relative shrink-0 px-5 pt-5 pb-3">
-              <label className="mb-2 block font-headline text-sm font-semibold text-romz-text-dark">
-                Search location <span className="text-romz-red">*</span>
-              </label>
+            {/* Search input — Google Places Autocomplete attaches here */}
+            <div className="shrink-0 px-5 pt-5 pb-3">
+              <div className="mb-2 flex items-center justify-between">
+                <label className="font-headline text-sm font-semibold text-romz-text-dark">
+                  Search location <span className="text-romz-red">*</span>
+                </label>
+                {typeof navigator !== 'undefined' && navigator.geolocation && (
+                  <button
+                    onClick={handleUseLocation}
+                    disabled={locating}
+                    className="flex items-center gap-1.5 rounded-full border border-romz-red/25 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-romz-red transition-all hover:bg-romz-red/5 disabled:opacity-50"
+                  >
+                    {locating ? (
+                      <svg className="animate-spin" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                    ) : (
+                      <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>
+                    )}
+                    Use my location
+                  </button>
+                )}
+              </div>
+              {geoError && (
+                <p className="mb-2 rounded-xl bg-red-50 px-3 py-2 font-mono text-[11px] text-red-600">{geoError}</p>
+              )}
               <div className="relative">
                 <input
                   ref={inputRef}
-                  value={query}
-                  onChange={(e) => { setQuery(e.target.value); setAddress('') }}
+                  onChange={() => { setAddress(''); setEtaText(null); setGeoError(null) }}
                   placeholder="Quarter, street or landmark in Bamenda…"
                   className="w-full rounded-2xl border border-gray-200 bg-gray-50 py-3.5 pl-4 pr-11 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50 focus:bg-white"
                 />
@@ -660,56 +772,24 @@ function DeliveryAddressModal({
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
                 </div>
               </div>
-              <AnimatePresence>
-                {suggestions.length > 0 && (
-                  <motion.ul
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    className="absolute left-5 right-5 z-20 mt-1 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl"
-                  >
-                    {suggestions.map((s) => {
-                      const parts = s.display_name.split(',')
-                      return (
-                        <li key={s.place_id}>
-                          <button
-                            onClick={() => pickSuggestion(s)}
-                            className="flex w-full items-start gap-3 border-b border-gray-100 px-4 py-3 text-left transition-colors last:border-0 hover:bg-romz-red/5"
-                          >
-                            <MapPin size={13} className="mt-0.5 shrink-0 text-romz-red/60" />
-                            <div>
-                              <div className="text-sm font-medium text-romz-text-dark">{parts[0]}</div>
-                              <div className="text-xs text-romz-text-dark/45">{parts.slice(1, 3).join(',').trim()}</div>
-                            </div>
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </motion.ul>
-                )}
-              </AnimatePresence>
             </div>
 
-            {/* Scrollable body: Google Map + form fields */}
+            {/* Scrollable body: Google Map + ETA chip + manual address field */}
             <div className="flex-1 overflow-y-auto">
-              {/* Google Maps iframe — updates as user types */}
-              <iframe
-                key={mapQuery}
-                title="Delivery location map"
-                src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=15&output=embed`}
-                className="w-full"
-                style={{ height: 340, border: 0, display: 'block' }}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
+              <div ref={mapContainerRef} className="w-full" style={{ height: 300 }} />
 
-              {/* Delivery detail fields */}
+              {etaText && (
+                <div className="mx-5 mt-4 flex items-center gap-2.5 rounded-2xl bg-green-50 px-4 py-3">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <span className="font-mono text-xs text-green-700">{etaText} estimated delivery</span>
+                </div>
+              )}
+
               <div className="space-y-3 px-5 py-5">
                 <p className="text-xs text-romz-text-dark/50">
-                  Can't find your address using the map?{' '}
+                  Can't find your address?{' '}
                   <span className="font-semibold text-romz-red">Enter below.</span>
                 </p>
-
                 <div>
                   <label className="mb-1.5 block font-headline text-xs font-semibold text-romz-text-dark">
                     Address <span className="text-romz-red">*</span>
@@ -721,7 +801,6 @@ function DeliveryAddressModal({
                     className="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50 focus:bg-white"
                   />
                 </div>
-
               </div>
             </div>
 
@@ -729,13 +808,7 @@ function DeliveryAddressModal({
             <div className="shrink-0 border-t border-gray-100 bg-white px-5 py-4">
               <button
                 disabled={!address.trim()}
-                onClick={() => {
-                  const parts = [
-                    address.trim(),
-                    deliveryInstructions.trim() ? `Note: ${deliveryInstructions.trim()}` : '',
-                  ].filter(Boolean)
-                  onConfirm(parts.join(' · '))
-                }}
+                onClick={() => onConfirm(address.trim())}
                 className="btn-blue w-full py-3.5 text-sm disabled:opacity-40"
               >
                 Continue
@@ -1230,7 +1303,6 @@ function DessertsPage() {
           </svg>
         </div>
 
-        <LuxeH1>Desserts & Savory</LuxeH1>
         <LuxeH2>Sweet and savory favorites for every craving</LuxeH2>
 
         <div id="food-combos" className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2">
@@ -1239,6 +1311,37 @@ function DessertsPage() {
               key={p.id}
               className={
                 DESSERT_PRODUCTS.length % 2 !== 0 && i === DESSERT_PRODUCTS.length - 1
+                  ? 'sm:col-span-2 sm:mx-auto sm:w-[calc(50%-1rem)]'
+                  : ''
+              }
+            >
+              <DessertCard {...p} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </PageShell>
+  )
+}
+
+const SWEETS_PRODUCTS = [
+  { id: 'sw-milkshake', name: 'Milk Shake', priceXaf: 1500, images: ['/assets/vanilla shake1.jpeg', '/assets/vanilla shake2.jpeg'] },
+  { id: 'sw-cake', name: 'Cake', priceXaf: 1000, images: [UNSPLASH.cheesecake(800), UNSPLASH.tiramisu(800)] },
+]
+
+function SweetsPage() {
+  return (
+    <PageShell title="Desserts | ROMZ" description="Milkshakes and cakes — sweet treats from ROMZ.">
+      <div className="relative mx-auto max-w-7xl py-8 px-4 sm:px-6 lg:px-8">
+        <LuxeH1>Desserts</LuxeH1>
+        <LuxeH2>Milkshakes and cakes to satisfy your sweet tooth</LuxeH2>
+
+        <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2">
+          {SWEETS_PRODUCTS.map((p, i) => (
+            <div
+              key={p.id}
+              className={
+                SWEETS_PRODUCTS.length % 2 !== 0 && i === SWEETS_PRODUCTS.length - 1
                   ? 'sm:col-span-2 sm:mx-auto sm:w-[calc(50%-1rem)]'
                   : ''
               }
@@ -1871,13 +1974,72 @@ function Field({
   )
 }
 
+const buildBranchInfo = (b: typeof ROMZ_BRANCHES[0]) => `
+  <div style="font-family:system-ui;padding:4px 2px;min-width:170px;">
+    <div style="font-weight:700;font-size:14px;color:#111;margin-bottom:3px;">${b.name}</div>
+    <div style="font-size:12px;color:#666;margin-bottom:10px;">${b.area}</div>
+    <a href="https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lng}"
+       target="_blank" rel="noopener noreferrer"
+       style="display:inline-block;background:#BE112C;color:#fff;font-size:11px;font-weight:600;padding:5px 14px;border-radius:20px;text-decoration:none;">
+      Get Directions
+    </a>
+  </div>`
+
+const BRANCH_PIN_ICON = {
+  path: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
+  fillColor: '#BE112C',
+  fillOpacity: 1,
+  strokeColor: '#ffffff',
+  strokeWeight: 1.5,
+  scale: 2.4,
+} as const
+
 function ContactBlock() {
   const [activeBranch, setActiveBranch] = useState(ROMZ_BRANCHES[0])
+  const mapContainerRef = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<google.maps.Map | null>(null)
+  const markerRef = useRef<google.maps.Marker | null>(null)
+  const infoRef = useRef<google.maps.InfoWindow | null>(null)
 
-  const googleMapSrc: Record<string, string> = {
-    'S-Bend Mile 3': 'https://maps.google.com/maps?q=Mile+3+S-Bend+Nkwen+Bamenda+Cameroon&z=16&output=embed',
-    'Sonac Street':  'https://maps.google.com/maps?q=Sonac+Street+Commercial+Avenue+Bamenda+Cameroon&z=16&output=embed',
-  }
+  useEffect(() => {
+    let mounted = true
+    loadGoogleMaps().then(() => {
+      if (!mounted || !mapContainerRef.current) return
+      const branch = ROMZ_BRANCHES[0]
+      const map = new google.maps.Map(mapContainerRef.current, {
+        center: { lat: branch.lat, lng: branch.lng },
+        zoom: 17,
+        mapTypeControl: false,
+        streetViewControl: true,
+        fullscreenControl: true,
+      })
+      mapRef.current = map
+
+      const marker = new google.maps.Marker({
+        map,
+        position: { lat: branch.lat, lng: branch.lng },
+        title: branch.name,
+        icon: { ...BRANCH_PIN_ICON, anchor: new google.maps.Point(12, 22) },
+      })
+      markerRef.current = marker
+
+      const info = new google.maps.InfoWindow({ content: buildBranchInfo(branch) })
+      infoRef.current = info
+      marker.addListener('click', () => info.open({ anchor: marker, map }))
+      info.open({ anchor: marker, map })
+    })
+    return () => { mounted = false }
+  }, [])
+
+  useEffect(() => {
+    if (!mapRef.current || !markerRef.current || !infoRef.current) return
+    const pos = { lat: activeBranch.lat, lng: activeBranch.lng }
+    mapRef.current.panTo(pos)
+    markerRef.current.setPosition(pos)
+    markerRef.current.setTitle(activeBranch.name)
+    infoRef.current.setContent(buildBranchInfo(activeBranch))
+    infoRef.current.open({ anchor: markerRef.current, map: mapRef.current })
+  }, [activeBranch])
 
   return (
     <div className="mt-10 grid gap-6 lg:grid-cols-5">
@@ -1926,18 +2088,9 @@ function ContactBlock() {
         </div>
       </div>
 
-      {/* Google Maps iframe — switches on branch button click */}
+      {/* Google Maps JS API — pans to branch on button click */}
       <div className="card overflow-hidden lg:col-span-3">
-        <iframe
-          key={activeBranch.name}
-          title={activeBranch.name}
-          src={googleMapSrc[activeBranch.name]}
-          className="h-[450px] w-full"
-          style={{ border: 0 }}
-          loading="lazy"
-          allowFullScreen
-          referrerPolicy="no-referrer-when-downgrade"
-        />
+        <div ref={mapContainerRef} className="h-[450px] w-full" />
       </div>
     </div>
   )

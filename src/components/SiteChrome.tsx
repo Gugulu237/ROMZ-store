@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion'
-import { LucideInstagram, Menu, X, ShoppingBag } from 'lucide-react'
+import { LucideInstagram, Facebook, Menu, X, ShoppingBag } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { formatXaf, cartTotalXaf, useCart } from '../store/cart'
@@ -11,6 +11,7 @@ const nav = [
   { to: '/ice-creams', label: 'Ice Creams' },
   { to: '/gelatos', label: 'Gelatos' },
   { to: '/quickbites', label: 'Quick Bites' },
+  { to: '/desserts', label: 'Desserts' },
   { to: '/experience', label: 'Experience' },
   { to: '/contact', label: 'Contact' },
 ] as const
@@ -20,11 +21,22 @@ const footerLinks = [
   { to: '/ice-creams', label: 'Ice Creams' },
   { to: '/gelatos', label: 'Gelatos' },
   { to: '/quickbites', label: 'Quick Bites' },
+  { to: '/desserts', label: 'Desserts' },
   { to: '/contact', label: 'Contact' },
 ] as const
 
+function TikTokIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.75a4.85 4.85 0 0 1-1.01-.06z"/>
+    </svg>
+  )
+}
+
 const socials = [
-  { href: 'https://www.instagram.com/romz_icp?igsh=aGhkYWF1d3pvcWNo', label: 'LucideInstagram', icon: LucideInstagram },
+  { href: 'https://www.instagram.com/romz_icp?igsh=aGhkYWF1d3pvcWNo', label: 'Instagram', icon: LucideInstagram },
+  { href: 'https://www.facebook.com/people/Romz-icecream-paradise/100027584606468/', label: 'Facebook', icon: Facebook },
+  { href: 'https://www.tiktok.com/@icecreamparadise1', label: 'TikTok', icon: TikTokIcon },
 ] as const
 
 export function SiteChrome({
@@ -265,14 +277,6 @@ function SiteFooter({ brandName }: { brandName: string }) {
                 </a>
               ))}
             </div>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Mile 2 Bamenda ROMZ')}`}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-4 inline-flex items-center rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-romz-red transition-opacity hover:opacity-90"
-            >
-              Get Directions
-            </a>
           </div>
         </div>
 

@@ -5,8 +5,8 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 2016,
-    strictPort: true, // Forces Vite to use exactly 2016
+    port: 2017,
+    strictPort: true, // Forces Vite to use exactly 2017
     open: true,       // Automatically opens the browser
     host: true,
   },

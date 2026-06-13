@@ -285,7 +285,7 @@ export function MenuPage() {
   ]
 
   return (
-    <SiteChrome brandName="Romz" phoneLabel="Call: +237 620 914 886">
+    <SiteChrome brandName="Romz">
       <Helmet>
         <title>Menu | ROMZ</title>
         <meta
