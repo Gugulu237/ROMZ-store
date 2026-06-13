@@ -10,7 +10,6 @@ import { loadGoogleMaps } from './lib/gmaps'
 import { useForm } from 'react-hook-form'
 import { useAdmin } from './store/admin'
 import { X, MapPin, ShoppingBag, Scooter } from 'lucide-react'
-import { UNSPLASH } from './lib/unsplash'
 
 const ROMZ_BRANCHES = [
   {
