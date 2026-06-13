@@ -42,11 +42,9 @@ const socials = [
 export function SiteChrome({
   children,
   brandName = 'Romz',
-  phoneLabel = 'Call Us 24/7',
 }: {
   children: React.ReactNode
   brandName?: string
-  phoneLabel?: string
 }) {
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
@@ -175,9 +173,6 @@ export function SiteChrome({
                   )}
                 </button>
               </div>
-              <div className="mt-auto pt-8 font-mono text-xs uppercase tracking-[0.18em] text-romz-text-dark/60">
-                {phoneLabel}
-              </div>
             </div>
           </motion.div>
         )}
@@ -190,7 +185,6 @@ export function SiteChrome({
       <SiteFooter brandName={brandName} />
 
       <StickyCta
-        phoneLabel={phoneLabel}
         activePath={pathname}
         cartTotal={total}
         itemCount={itemCount}
@@ -290,13 +284,11 @@ function SiteFooter({ brandName }: { brandName: string }) {
 
 /* ── Sticky CTA ── */
 function StickyCta({
-  phoneLabel,
   activePath,
   cartTotal,
   itemCount,
   onCartOpen,
 }: {
-  phoneLabel: string
   activePath: string
   cartTotal: number
   itemCount: number
@@ -310,13 +302,6 @@ function StickyCta({
       className="fixed bottom-4 left-0 right-0 z-40 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8"
     >
       <div className="card flex items-center justify-between gap-3 overflow-hidden rounded-full px-3 py-3">
-        <div className="hidden items-center gap-2 pl-2 sm:flex">
-          <span className="inline-flex size-2 animate-pulseDot rounded-full bg-romz-red" />
-          <span className="font-mono text-xs uppercase tracking-[0.18em] text-romz-text-dark/70">
-            OPEN 24/7
-          </span>
-        </div>
-
         <div className="grid flex-1 grid-cols-3 gap-2">
           <button
             onClick={onCartOpen}
@@ -345,9 +330,6 @@ function StickyCta({
           </div>
           <div className="font-headline text-sm font-semibold text-romz-text-dark">
             {formatXaf(cartTotal)}
-          </div>
-          <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-romz-text-dark/55">
-            {phoneLabel}
           </div>
         </div>
       </div>

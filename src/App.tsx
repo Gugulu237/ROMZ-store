@@ -24,8 +24,8 @@ const ROMZ_BRANCHES = [
     name: 'Sonac Street',
     area: 'Sonac Street · Bamenda',
     phone: '237682299735',
-    lng: 10.1528,
-    lat: 5.9613,
+    lng: 10.1533575,
+    lat: 5.9611921,
   },
 ]
 
@@ -1268,7 +1268,6 @@ function DessertCard({ id, name, priceXaf, images }: { id: string; name: string;
 }
 
 const DESSERT_PRODUCTS = [
-  { id: 'ds-1', name: 'Milk Shake', priceXaf: 1500, images: ['/assets/vanilla shake1.jpeg', '/assets/vanilla shake2.jpeg'] },
   { id: 'ds-2', name: 'Beef Burger', priceXaf: 1000, images: ['/assets/beef1.jpeg', '/assets/beef2.jpeg'] },
   { id: 'ds-3', name: 'Chicken Pops & Fries', priceXaf: 3000, images: ['/assets/pops1.jpeg', '/assets/pops2.jpeg'] },
   { id: 'ds-4', name: 'Medium Size Crispy', priceXaf: 3500, images: ['/assets/crispy1.jpeg', '/assets/crispy2.jpeg'] },
@@ -1326,7 +1325,7 @@ function DessertsPage() {
 
 const SWEETS_PRODUCTS = [
   { id: 'sw-milkshake', name: 'Milk Shake', priceXaf: 1500, images: ['/assets/vanilla shake1.jpeg', '/assets/vanilla shake2.jpeg'] },
-  { id: 'sw-cake', name: 'Cake', priceXaf: 1000, images: [UNSPLASH.cheesecake(800), UNSPLASH.tiramisu(800)] },
+  { id: 'sw-cake', name: 'Cake', priceXaf: 1000, images: ['/assets/cake1.jpeg', '/assets/cake2.jpeg'] },
 ]
 
 function SweetsPage() {
@@ -2063,8 +2062,7 @@ function ContactBlock() {
             >
               Sonac Street Branch
             </button>
-            <div className="font-headline font-semibold text-romz-text-dark">Commercial Avenue</div>
-            <div>Sonac Street, Bamenda</div>
+            <div className="font-headline font-semibold text-romz-text-dark">Sonac Street, Bamenda</div>
           </div>
 
           <div className="h-px bg-gray-100" />
@@ -2082,8 +2080,7 @@ function ContactBlock() {
             >
               S-Bend Branch
             </button>
-            <div className="font-headline font-semibold text-romz-text-dark">Mile 2 Central</div>
-            <div>S-Bend, Bamenda</div>
+            <div className="font-headline font-semibold text-romz-text-dark">S-Bend Mile 3 Nkwen</div>
           </div>
         </div>
       </div>

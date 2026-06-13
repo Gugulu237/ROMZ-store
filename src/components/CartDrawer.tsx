@@ -6,8 +6,8 @@ import { useCart, formatXaf, cartTotalXaf } from '../store/cart'
 import { buildWhatsAppLink } from '../lib/whatsapp'
 
 const BRANCHES = [
-  { name: 'S-Bend Mile 3', phone: '237676420347' },
-  { name: 'Sonac Street', phone: '237670022105' },
+  { name: 'S-Bend Mile 3', phone: '237650381612' },
+  { name: 'Sonac Street', phone: '237682299735' },
 ]
 
 export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
