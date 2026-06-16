@@ -239,6 +239,8 @@ function Home() {
               muted
               loop
               playsInline
+              preload="none"
+              poster="/fassests/Chicken pops and Fries Banner.png"
               className="w-full object-cover md:h-full"
             />
           </Link>
@@ -284,6 +286,8 @@ function Home() {
           muted
           loop
           playsInline
+          preload="none"
+          poster="/fassests/crispy.png"
           className="w-full"
         />
       </Link>
@@ -554,8 +558,6 @@ function BranchPickerModal({
                             {activeBranch.area}
                           </div>
                           <div className="mt-1.5 flex items-center gap-1.5">
-                            <span className="inline-flex size-2 rounded-full bg-green-500" />
-                            <span className="font-mono text-[10px] uppercase tracking-widest text-green-600">Open 24/7</span>
                             {activeBranch === ROMZ_BRANCHES[0] && (
                               <span className="ml-1 rounded-full bg-romz-red/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest text-romz-red">
                                 Flagship
