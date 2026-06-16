@@ -225,7 +225,7 @@ function Home() {
       <div className="md:mt-1 md:flex md:h-[480px] md:gap-2">
         <Link to="/ice-creams" className="mt-10 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:w-3/5 md:rounded-none md:border-0">
           <img
-            src="/fassests/Create you Ice Cream banner.png"
+            src="/fassests/Create your ice cream at ROMZ.png"
             alt="Create your ice cream at ROMZ"
             className="w-full object-cover md:h-full"
             loading="eager"
@@ -233,16 +233,18 @@ function Home() {
         </Link>
         <div className="md:flex md:w-2/5 md:flex-col md:gap-2">
           <Link to="/quickbites" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:flex-1 md:rounded-none md:border-0">
-            <img
-              src="/fassests/Beef Burger Banner.png"
-              alt="Beef Burger"
+            <video
+              src="/fassests/fries video.mp4"
+              autoPlay
+              muted
+              loop
+              playsInline
               className="w-full object-cover md:h-full"
-              loading="lazy"
             />
           </Link>
           <Link to="/gelatos" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:flex-1 md:rounded-none md:border-0">
             <img
-              src="/fassests/Mix Gelato sundae Banner.png"
+              src="/fassests/mix Gelato sundae.png"
               alt="Mix Gelato Sundae"
               className="w-full object-cover md:h-full"
               loading="lazy"
@@ -258,15 +260,15 @@ function Home() {
       <div className="md:mt-2 md:flex md:gap-2">
         <Link to="/quickbites" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:flex-1 md:rounded-none md:border-0">
           <img
-            src="/fassests/Chicken pops and Fries Banner.png"
-            alt="Chicken Pops & Fries"
+            src="/fassests/beef burger.png"
+            alt="Beef Burger"
             className="w-full"
             loading="lazy"
           />
         </Link>
         <Link to="/quickbites" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:flex-1 md:rounded-none md:border-0">
           <img
-            src="/fassests/Milk Shake Banner.png"
+            src="/fassests/milk shake.png"
             alt="Milk Shake"
             className="w-full"
             loading="lazy"
@@ -276,11 +278,13 @@ function Home() {
 
       {/* Full-width foundation banner */}
       <Link to="/quickbites#food-combos" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-2 md:rounded-none md:border-0">
-        <img
-          src="/fassests/Medium size crispy Banner.png"
-          alt="Medium Size Crispy"
+        <video
+          src="/fassests/crispy.mp4"
+          autoPlay
+          muted
+          loop
+          playsInline
           className="w-full"
-          loading="lazy"
         />
       </Link>
       <HomeTestimonials />
@@ -1042,73 +1046,34 @@ function IceCreamsPage() {
 
 function GelatoSundaeCard() {
   const add = useCart((s) => s.add)
-  const [imgIdx, setImgIdx] = useState(0)
   const [added, setAdded] = useState(false)
-  const images = [
-    '/assets/mix flavors Gelato Sundae1.jpeg',
-    '/assets/mix flavors Gelato Sundae2.jpeg',
-  ]
   const item = { id: 'gl-sundae-mix', name: 'Mix Flavors Gelato Sundae', priceXaf: 2000 }
-
-  const prev = () => setImgIdx((i) => (i === 0 ? images.length - 1 : i - 1))
-  const next = () => setImgIdx((i) => (i === images.length - 1 ? 0 : i + 1))
 
   const handleAdd = () => {
     add(item)
     setAdded(true)
-    setTimeout(() => setAdded(false), 1500)
+    setTimeout(() => setAdded(false), 1200)
   }
 
   return (
-    <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-gray-100 bg-white">
-      <div className="relative overflow-hidden bg-gray-50">
-        {images.map((src, i) => (
-          <img
-            key={src}
-            src={src}
-            alt={`Mix Flavors Gelato Sundae angle ${i + 1}`}
-            className={`w-full transition-opacity duration-500 ${i === imgIdx ? 'opacity-100 relative' : 'opacity-0 absolute inset-0 h-full object-cover'}`}
-            loading={i === 0 ? 'eager' : 'lazy'}
-          />
-        ))}
-        {/* Navigation arrows */}
-        <button
-          onClick={prev}
-          aria-label="Previous image"
-          className="absolute left-3 top-1/2 -translate-y-1/2 flex size-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/40"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="w-4 h-4"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <button
-          onClick={next}
-          aria-label="Next image"
-          className="absolute right-3 top-1/2 -translate-y-1/2 flex size-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/40"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="w-4 h-4"><path d="M9 18l6-6-6-6"/></svg>
-        </button>
-        {/* Dot indicators */}
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
-          {images.map((_, i) => (
-            <button key={i} onClick={() => setImgIdx(i)} className={`h-1.5 rounded-full transition-all duration-300 ${i === imgIdx ? 'w-5 bg-white' : 'w-1.5 bg-white/50'}`} aria-label={`Image ${i + 1}`} />
-          ))}
-        </div>
-      </div>
-      <div className="p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="font-headline text-lg font-bold text-romz-text-dark">{item.name}</div>
-            <span className="chip mt-2">Signature</span>
+    <button
+      onClick={handleAdd}
+      className="group relative mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-gray-100 bg-white active:scale-[0.98] transition-transform duration-150"
+    >
+      <img
+        src="/fassests/Gelato2000.jpeg"
+        alt="Mix Flavors Gelato Sundae"
+        className="w-full object-cover"
+        loading="eager"
+      />
+      {added && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity duration-300">
+          <div className="flex size-16 items-center justify-center rounded-full bg-green-500 text-white text-2xl font-bold shadow-lg">
+            ✓
           </div>
-          <div className="font-headline text-lg font-bold text-romz-red">{formatXaf(item.priceXaf)}</div>
         </div>
-        <button
-          onClick={handleAdd}
-          className={`btn-blue mt-5 w-full py-3 text-sm transition-all ${added ? 'bg-green-600' : ''}`}
-        >
-          {added ? 'Added ✓' : 'Add +'}
-        </button>
-      </div>
-    </div>
+      )}
+    </button>
   )
 }
 
@@ -1209,68 +1174,42 @@ function GelatosPage() {
 
 function DessertCard({ id, name, priceXaf, images }: { id: string; name: string; priceXaf: number; images: string[] }) {
   const add = useCart((s) => s.add)
-  const [imgIdx, setImgIdx] = useState(0)
   const [added, setAdded] = useState(false)
   const item = { id, name, priceXaf }
-
-  const prev = () => setImgIdx((i) => (i === 0 ? images.length - 1 : i - 1))
-  const next = () => setImgIdx((i) => (i === images.length - 1 ? 0 : i + 1))
 
   const handleAdd = () => {
     add(item)
     setAdded(true)
-    setTimeout(() => setAdded(false), 1500)
+    setTimeout(() => setAdded(false), 1200)
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
-      <div className="relative h-80 sm:h-[520px] overflow-hidden bg-gray-50">
-        {images.map((src, i) => (
-          <img
-            key={src}
-            src={src}
-            alt={`${name} view ${i + 1}`}
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${i === imgIdx ? 'opacity-100' : 'opacity-0'}`}
-            loading={i === 0 ? 'eager' : 'lazy'}
-          />
-        ))}
-        {images.length > 1 && (
-          <>
-            <button onClick={prev} aria-label="Previous" className="absolute left-3 top-1/2 -translate-y-1/2 flex size-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/40">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="w-4 h-4"><path d="M15 18l-6-6 6-6"/></svg>
-            </button>
-            <button onClick={next} aria-label="Next" className="absolute right-3 top-1/2 -translate-y-1/2 flex size-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/40">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="w-4 h-4"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
-              {images.map((_, i) => (
-                <button key={i} onClick={() => setImgIdx(i)} className={`h-1.5 rounded-full transition-all duration-300 ${i === imgIdx ? 'w-5 bg-white' : 'w-1.5 bg-white/50'}`} aria-label={`Image ${i + 1}`} />
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-      <div className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="font-headline text-base font-bold text-romz-text-dark leading-tight">{name}</div>
-          <div className="shrink-0 font-headline text-base font-bold text-romz-red">{formatXaf(priceXaf)}</div>
+    <button
+      onClick={handleAdd}
+      className="group relative w-full overflow-hidden rounded-2xl border border-gray-100 bg-white active:scale-[0.98] transition-transform duration-150"
+    >
+      <img
+        src={images[0]}
+        alt={name}
+        className="w-full object-cover"
+        loading="lazy"
+      />
+      {added && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity duration-300">
+          <div className="flex size-16 items-center justify-center rounded-full bg-green-500 text-white text-2xl font-bold shadow-lg">
+            ✓
+          </div>
         </div>
-        <button
-          onClick={handleAdd}
-          className={`btn-blue mt-4 w-full py-3 text-sm transition-all ${added ? 'bg-green-600' : ''}`}
-        >
-          {added ? 'Added ✓' : 'Add +'}
-        </button>
-      </div>
-    </div>
+      )}
+    </button>
   )
 }
 
 const DESSERT_PRODUCTS = [
-  { id: 'ds-2', name: 'Beef Burger', priceXaf: 1000, images: ['/assets/beef1.jpeg', '/assets/beef2.jpeg'] },
-  { id: 'ds-3', name: 'Chicken Pops & Fries', priceXaf: 3000, images: ['/assets/pops1.jpeg', '/assets/pops2.jpeg'] },
-  { id: 'ds-4', name: 'Medium Size Crispy', priceXaf: 3500, images: ['/assets/crispy1.jpeg', '/assets/crispy2.jpeg'] },
-  { id: 'ds-5', name: 'Shawarma Wraps', priceXaf: 1500, images: ['/assets/wrap1.jpeg', '/assets/wrap2.jpeg'] },
+  { id: 'ds-2', name: 'Beef Burger', priceXaf: 1000, images: ['/fassests/burger1000.jpeg'] },
+  { id: 'ds-3', name: 'Chicken Pops & Fries', priceXaf: 3000, images: ['/fassests/chicken pops3000.jpeg'] },
+  { id: 'ds-4', name: 'Medium Size Crispy', priceXaf: 3500, images: ['/fassests/crispy3500.jpeg'] },
+  { id: 'ds-5', name: 'Shawarma Wraps', priceXaf: 1500, images: ['/fassests/wraps1500.jpeg'] },
 ]
 
 function DessertsPage() {
@@ -1323,8 +1262,8 @@ function DessertsPage() {
 }
 
 const SWEETS_PRODUCTS = [
-  { id: 'sw-milkshake', name: 'Milk Shake', priceXaf: 1500, images: ['/assets/vanilla shake1.jpeg', '/assets/vanilla shake2.jpeg'] },
-  { id: 'sw-cake', name: 'Cake', priceXaf: 1000, images: ['/assets/cake1.jpeg', '/assets/cake2.jpeg'] },
+  { id: 'sw-milkshake', name: 'Milk Shake', priceXaf: 1500, images: ['/fassests/milkshake1500.jpeg'] },
+  { id: 'sw-cake', name: 'Cake', priceXaf: 1000, images: ['/fassests/cake1000.jpeg'] },
 ]
 
 function SweetsPage() {
