@@ -1063,7 +1063,7 @@ function GelatoSundaeCard() {
       className="group relative mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-gray-100 bg-white active:scale-[0.98] transition-transform duration-150"
     >
       <img
-        src="/fassests/Gelato2000.jpeg"
+        src="/product cards,prices and names/Mixed Flavors Gelato Sundae-2000.jpeg"
         alt="Mix Flavors Gelato Sundae"
         className="w-full object-cover"
         loading="eager"
@@ -1208,10 +1208,10 @@ function DessertCard({ id, name, priceXaf, images }: { id: string; name: string;
 }
 
 const DESSERT_PRODUCTS = [
-  { id: 'ds-2', name: 'Beef Burger', priceXaf: 1000, images: ['/fassests/burger1000.jpeg'] },
-  { id: 'ds-3', name: 'Chicken Pops & Fries', priceXaf: 3000, images: ['/fassests/chicken pops3000.jpeg'] },
-  { id: 'ds-4', name: 'Medium Size Crispy', priceXaf: 3500, images: ['/fassests/crispy3500.jpeg'] },
-  { id: 'ds-5', name: 'Shawarma Wraps', priceXaf: 1500, images: ['/fassests/wraps1500.jpeg'] },
+  { id: 'ds-2', name: 'Beef Burger', priceXaf: 1000, images: ['/product cards,prices and names/Beef Burger-1000.jpeg'] },
+  { id: 'ds-3', name: 'Chicken Pops & Fries', priceXaf: 3000, images: ['/product cards,prices and names/Chicken Pops & Fries-3000.jpeg'] },
+  { id: 'ds-4', name: 'Medium Size Crispy', priceXaf: 3500, images: ['/product cards,prices and names/Medium Size Crispy-3500.jpeg'] },
+  { id: 'ds-5', name: 'Shawarma Wraps', priceXaf: 1500, images: ['/product cards,prices and names/shawarma wraps-1500.jpeg'] },
 ]
 
 function DessertsPage() {
@@ -1264,8 +1264,8 @@ function DessertsPage() {
 }
 
 const SWEETS_PRODUCTS = [
-  { id: 'sw-milkshake', name: 'Milk Shake', priceXaf: 1500, images: ['/fassests/milkshake1500.jpeg'] },
-  { id: 'sw-cake', name: 'Cake', priceXaf: 1000, images: ['/fassests/cake1000.jpeg'] },
+  { id: 'sw-milkshake', name: 'Milk Shake', priceXaf: 1500, images: ['/product cards,prices and names/Milk Shake 1500.jpeg'] },
+  { id: 'sw-cake', name: 'Cake', priceXaf: 1000, images: ['/product cards,prices and names/Cake-1000.jpeg'] },
 ]
 
 function SweetsPage() {
