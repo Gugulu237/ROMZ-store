@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 
 export type MoneyXaf = number
 
@@ -42,7 +43,7 @@ type CartState = {
   clear: () => void
 }
 
-export const useCart = create<CartState>((set, get) => ({
+export const useCart = create<CartState>()(persist((set, get) => ({
   lines: [],
   note: '',
   setNote: (note) => set({ note }),
@@ -62,12 +63,12 @@ export const useCart = create<CartState>((set, get) => ({
   addCustom: (item, metadata) => {
     const lines = get().lines.slice()
     // Create a unique ID for this combo
-    const comboId = `${item.id}-${metadata.server}-${metadata.flavors.sort().join('|')}-${metadata.toppings.sort().join('|')}`
+    const comboId = `${item.id}-${metadata.server}-${[...metadata.flavors].sort().join('|')}-${[...metadata.toppings].sort().join('|')}`
     
     const idx = lines.findIndex((l) => {
       if (!l.metadata) return false
       const m = l.metadata
-      const currentId = `${l.item.id}-${m.server}-${m.flavors?.sort().join('|')}-${m.toppings?.sort().join('|')}`
+      const currentId = `${l.item.id}-${m.server}-${[...(m.flavors ?? [])].sort().join('|')}-${[...(m.toppings ?? [])].sort().join('|')}`
       return currentId === comboId
     })
 
@@ -96,6 +97,16 @@ export const useCart = create<CartState>((set, get) => ({
   },
   remove: (itemId) => set({ lines: get().lines.filter((l) => l.item.id !== itemId) }),
   clear: () => set({ lines: [], note: '' }),
+}), {
+  name: 'romz-cart',
+  version: 1,
+  partialize: (state) => ({
+    lines: state.lines,
+    note: state.note,
+    orderMode: state.orderMode,
+    prefilledAddress: state.prefilledAddress,
+    selectedBranchPhone: state.selectedBranchPhone,
+  }),
 }))
 
 export function formatXaf(amount: MoneyXaf) {
@@ -106,4 +117,3 @@ export function formatXaf(amount: MoneyXaf) {
 export function cartTotalXaf(lines: CartLine[]) {
   return lines.reduce((sum, l) => sum + l.item.priceXaf * l.qty, 0)
 }
-

@@ -11,7 +11,11 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Generated deployment bundles
+*.zip
+
 node_modules
+node_modules.onedrive-backup
 dist
 dist-ssr
 *.local

@@ -8,20 +8,17 @@ import { CartDrawer } from './CartDrawer'
 
 const nav = [
   { to: '/', label: 'Home' },
-  { to: '/ice-creams', label: 'Ice Creams' },
-  { to: '/gelatos', label: 'Gelatos' },
-  { to: '/quickbites', label: 'Quick Bites' },
-  { to: '/desserts', label: 'Desserts' },
+  { to: '/menu', label: 'Full Menu' },
+  { to: '/ice-creams', label: 'Build Ice Cream' },
   { to: '/experience', label: 'Experience' },
   { to: '/contact', label: 'Contact' },
 ] as const
 
 const footerLinks = [
   { to: '/', label: 'Home' },
-  { to: '/ice-creams', label: 'Ice Creams' },
-  { to: '/gelatos', label: 'Gelatos' },
-  { to: '/quickbites', label: 'Quick Bites' },
-  { to: '/desserts', label: 'Desserts' },
+  { to: '/menu', label: 'Full Menu' },
+  { to: '/ice-creams', label: 'Build Ice Cream' },
+  { to: '/experience', label: 'Experience' },
   { to: '/contact', label: 'Contact' },
 ] as const
 
@@ -49,7 +46,7 @@ export function SiteChrome({
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
-  const lines = useCart((s) => s.lines) || []
+  const lines = useCart((s) => s.lines)
   const total = useMemo(() => cartTotalXaf(lines), [lines])
   const itemCount = useMemo(() => lines.reduce((s, l) => s + (l.qty || 0), 0), [lines])
 
@@ -65,13 +62,15 @@ export function SiteChrome({
             <img
               src="/logoromz-removebg-preview.png"
               alt={brandName}
+              width="307"
+              height="131"
               className="h-20 w-auto object-contain"
             />
           </Link>
 
           {/* Desktop nav */}
           <nav className="hidden items-center gap-1 md:flex">
-            {nav.slice(0, 7).map((n) => (
+            {nav.map((n) => (
               <NavLink
                 key={n.to}
                 to={n.to}
@@ -224,7 +223,7 @@ function SiteFooter({ brandName }: { brandName: string }) {
           {/* Brand column */}
           <div>
             <img
-              src="/assets/logoromzz-removebg-preview.png"
+              src="/optimized/romz-logo-marker.webp"
               alt={brandName}
               className="h-24 w-auto object-contain"
             />
@@ -311,8 +310,8 @@ function StickyCta({
             {itemCount > 0 && <CartBadge count={itemCount} />}
           </button>
           <Link
-            className={`px-3 py-2 text-xs ${['/ice-creams', '/gelatos', '/quickbites'].includes(activePath) ? 'btn-blue' : 'btn-ghost'}`}
-            to={activePath === '/ice-creams' ? '/gelatos' : activePath === '/gelatos' ? '/quickbites' : '/ice-creams'}
+            className={`px-3 py-2 text-xs ${activePath === '/menu' ? 'btn-blue' : 'btn-ghost'}`}
+            to="/menu"
           >
             Menu
           </Link>

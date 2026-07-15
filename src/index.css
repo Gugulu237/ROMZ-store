@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Proxima Nova Extra Condensed';
+  src:
+    local('Proxima Nova Extra Condensed'),
+    local('Proxima Nova ExtraCondensed'),
+    local('ProximaNova-ExtraCondensed');
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400 900;
+  font-stretch: condensed;
+}
+
 @layer base {
   :root {
     color-scheme: light;
@@ -17,6 +29,7 @@
     background: #FFFFFF;
     color: #1A1A1A;
     font-family: 'DM Sans', system-ui, sans-serif;
+    font-synthesis-weight: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -62,4 +75,3 @@
   70%  { box-shadow: 0 0 0 12px rgba(190, 17, 44, 0); }
   100% { box-shadow: 0 0 0 0 rgba(190, 17, 44, 0); }
 }
-

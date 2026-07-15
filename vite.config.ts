@@ -1,10 +1,31 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+function seoArtifacts(siteUrl?: string): Plugin {
+  return {
+    name: 'romz-seo-artifacts',
+    generateBundle() {
+      if (!siteUrl) return
+      const origin = siteUrl.replace(/\/$/, '')
+      const routes = ['/', '/menu', '/ice-creams', '/gelatos', '/quickbites', '/desserts', '/experience', '/contact']
+      const sitemap = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        ...routes.map((route) => `  <url><loc>${origin}${route}</loc></url>`),
+        '</urlset>',
+      ].join('\n')
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap })
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  return {
   plugins: [
     react(),
+    seoArtifacts(env.VITE_SITE_URL),
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
@@ -13,12 +34,12 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
 
         // Don't let workbox try to precache huge video files
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB
+        maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
 
         runtimeCaching: [
           // Local images & videos — cache first, serve instantly on repeat visits
           {
-            urlPattern: /\/fassests\/.*\.(jpeg|jpg|png|webp|mp4)$/i,
+            urlPattern: /\/(fassests|optimized)\/.*\.(jpeg|jpg|png|webp|mp4)$/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'romz-media',
@@ -97,4 +118,5 @@ export default defineConfig({
     open: true,
     host: true,
   },
+  }
 })

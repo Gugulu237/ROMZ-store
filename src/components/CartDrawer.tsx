@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, ShoppingBag } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -16,24 +16,15 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
   const dec = useCart((s) => s.dec)
   const remove = useCart((s) => s.remove)
   const clear = useCart((s) => s.clear)
-  const storedMode = useCart((s) => s.orderMode)
-  const storedAddress = useCart((s) => s.prefilledAddress)
+  const mode = useCart((s) => s.orderMode)
+  const setMode = useCart((s) => s.setOrderMode)
+  const address = useCart((s) => s.prefilledAddress)
+  const setAddress = useCart((s) => s.setPrefilledAddress)
   const storedBranchPhone = useCart((s) => s.selectedBranchPhone)
   const total = cartTotalXaf(lines)
 
-  const [mode, setMode] = useState<'delivery' | 'venue'>(storedMode)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
-  const [address, setAddress] = useState(storedAddress)
-  const [whereAreYou, setWhereAreYou] = useState('')
-
-  // Sync from store each time the drawer opens
-  useEffect(() => {
-    if (open) {
-      setMode(storedMode)
-      setAddress(storedAddress)
-    }
-  }, [open, storedMode, storedAddress])
 
   const preselectedBranch = BRANCHES.find((b) => b.phone === storedBranchPhone) ?? null
   const [payment, setPayment] = useState('Cash on Delivery')
@@ -59,8 +50,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
       })
       .join('\n\n')
 
-    const modeText =
-      mode === 'delivery' ? `Delivery to: ${address}` : 'Takeaway'
+    const modeText = mode === 'delivery' ? `Delivery to: ${address}` : 'Branch pickup'
 
     const msg = [
       `🍦 *NEW ORDER — ROMZ*`,
@@ -69,7 +59,6 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
       `👤 *Customer*`,
       `   Name: ${name}`,
       `   Phone: ${phone}`,
-      ...(whereAreYou.trim() ? [`   📍 Location: ${whereAreYou.trim()}`] : []),
       ``,
       `🚚 *Order Type*`,
       `   ${modeText}`,
@@ -87,25 +76,16 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
       `Please confirm order. Thank you! 🙏`,
     ].join('\n')
 
-    window.open(
+    const whatsappWindow = window.open(
       buildWhatsAppLink({ phoneE164: branchPhone, message: msg }),
       '_blank',
       'noopener,noreferrer',
     )
 
+    if (!whatsappWindow) return
     setSent(true)
-    setTimeout(() => {
-      clear()
-      setName('')
-      setPhone('')
-      setAddress('')
-      setPayment('Cash on Delivery')
-      setSpecialRequest('')
-      setWhereAreYou('')
-      setBranchPickerOpen(false)
-      setSent(false)
-      onClose()
-    }, 1000)
+    setBranchPickerOpen(false)
+    window.setTimeout(() => setSent(false), 2500)
   }
 
   return (
@@ -212,13 +192,14 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                   </div>
 
                   {/* Total */}
-                  <div className="flex items-center justify-between rounded-2xl border border-romz-red/15 bg-romz-red/5 px-4 py-3">
-                    <span className="font-mono text-xs uppercase tracking-widest text-romz-text-dark/60">
-                      Total
-                    </span>
-                    <span className="font-headline text-base font-bold text-romz-red">
-                      {formatXaf(total)}
-                    </span>
+                  <div className="flex items-center justify-between gap-4 rounded-2xl border border-romz-red/15 bg-romz-red/5 px-4 py-3">
+                    <div>
+                      <span className="block font-mono text-[10px] uppercase tracking-widest text-romz-text-dark/60">Total</span>
+                      <span className="font-headline text-base font-bold text-romz-red">{formatXaf(total)}</span>
+                    </div>
+                    <button type="button" onClick={clear} className="text-xs font-semibold text-romz-text-gray underline decoration-gray-300 underline-offset-4 hover:text-romz-red">
+                      Clear order
+                    </button>
                   </div>
 
                   <div className="h-px bg-gray-100" />
@@ -240,7 +221,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                               : 'text-romz-text-dark/60',
                           ].join(' ')}
                         >
-                          {m === 'delivery' ? 'Delivery' : 'Takeaway'}
+                          {m === 'delivery' ? 'Delivery' : 'Pickup'}
                         </button>
                       ))}
                     </div>
@@ -252,6 +233,8 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Your name"
+                      aria-label="Your name"
+                      autoComplete="name"
                       className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50"
                     />
                     <input
@@ -259,21 +242,17 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="Phone number"
                       type="tel"
+                      aria-label="Phone number"
+                      autoComplete="tel"
                       className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50"
                     />
-                    {mode === 'venue' && (
-                      <input
-                        value={whereAreYou}
-                        onChange={(e) => setWhereAreYou(e.target.value)}
-                        placeholder="Where are you now? (e.g. parking, gate, nearby road…)"
-                        className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50"
-                      />
-                    )}
                     {mode === 'delivery' && (
                       <input
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
                         placeholder="Delivery address (quarter, landmark)"
+                        aria-label="Delivery address"
+                        autoComplete="street-address"
                         className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50"
                       />
                     )}
@@ -284,6 +263,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                       <select
                         value={payment}
                         onChange={(e) => setPayment(e.target.value)}
+                        aria-label="Payment method"
                         className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-romz-text-dark outline-none focus:border-romz-red/50"
                       >
                         <option>Cash on Delivery</option>
@@ -317,7 +297,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                     onClick={() => preselectedBranch ? sendOrder(preselectedBranch.phone) : setBranchPickerOpen((v) => !v)}
                     className="btn-blue flex w-full items-center justify-between px-5 py-3.5 text-sm disabled:opacity-40"
                   >
-                    <span>{sent ? 'Sent ✓' : 'Send Order on WhatsApp'}</span>
+                    <span>{sent ? 'WhatsApp opened ✓' : 'Continue on WhatsApp'}</span>
                     <span className="text-xs opacity-70">
                       {preselectedBranch ? `→ ${preselectedBranch.name}` : 'Pick branch ↑'}
                     </span>
@@ -366,7 +346,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                 </div>
 
                 <p className="mt-2.5 text-center font-mono text-[10px] text-romz-text-dark/40">
-                  Order dispatched directly to staff via WhatsApp
+                  Your order stays saved here until you clear it
                 </p>
               </div>
             )}

@@ -15,9 +15,16 @@ export default {
       },
       fontFamily: {
         sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
-        headline: ['"Proxima Nova Extra Condensed"', 'Oswald', 'Montserrat', 'sans-serif'],
-        alternate: ['Pacifico', 'cursive'],
-        body: ['"DM Sans"', 'sans-serif'],
+        headline: [
+          '"Proxima Nova Extra Condensed"',
+          '"Proxima Nova ExtraCondensed"',
+          '"Proxima Nova Condensed"',
+          'Oswald',
+          '"Arial Narrow"',
+          'sans-serif',
+        ],
+        alternate: ['Pacifico', '"Brush Script MT"', 'cursive'],
+        body: ['"DM Sans"', 'system-ui', 'sans-serif'],
         mono: ['IBM Plex Mono', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
       },
       borderRadius: {
@@ -54,4 +61,3 @@ export default {
   },
   plugins: [],
 }
-

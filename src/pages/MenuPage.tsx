@@ -1,365 +1,310 @@
-import { useState, useRef, useEffect } from 'react'
-import { motion } from 'framer-motion'
+import { useMemo, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
-import { useAdmin } from '../store/admin'
-import { useCart, formatXaf } from '../store/cart'
-import type { AdminMenuItem } from '../store/admin'
-import type { MenuItem } from '../store/cart'
-import { ComboSheet } from '../components/ComboSheet'
+import { ArrowRight, Check, Search, ShoppingBag } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { CATEGORY_ORDER, type CatalogCategorySlug, type CatalogProduct } from '../data/catalog'
+import { useCatalog } from '../hooks/useCatalog'
 import { SiteChrome } from '../components/SiteChrome'
+import { formatXaf, useCart } from '../store/cart'
 
-type Category = 'All' | 'Ice Creams' | 'Gelatos' | 'Fast Food' | 'Wraps' | 'Drinks' | 'Snacks' | 'Combos'
-
-const CATEGORIES: Category[] = [
-  'All', 'Ice Creams', 'Gelatos', 'Fast Food', 'Wraps', 'Drinks', 'Snacks', 'Combos',
-]
-
-const PREFIX_MAP: Record<Category, string> = {
-  All: '',
-  'Ice Creams': 'ic-',
-  Gelatos: 'gl-',
-  'Fast Food': 'ff-',
-  Wraps: 'wr-',
-  Drinks: 'dr-',
-  Snacks: 'sn-',
-  Combos: 'cm-',
+const CATEGORY_LABELS: Record<string, string> = {
+  'ice-creams': 'Ice Creams',
+  gelatos: 'Gelatos',
+  'quick-bites': 'Quick Bites',
+  desserts: 'Desserts & Drinks',
 }
 
-const IMG_MAP: Record<string, string> = {
-  'ic-choux': '/choux.jpg',
-  'ic-brownies': '/brownies for romz.jpeg',
-  'ic-cone': '/cones Romz.jpeg',
-  'gl-jungle': '/assets/Gelato Banner 1.png',
-  'gl-tropical': '/assets/Gelato Banner 2.png',
-  'gl-sweet': '/assets/Gelato Banner 1.png',
-  'gl-choco': '/assets/Gelato Banner 2.png',
-  'gl-coffee': '/assets/Gelato Banner 1.png',
-  'ff-chicken-s': '/crispy chicken and fries romz.jpg',
-  'ff-chicken-m': '/crispy chicken and fries romz.jpg',
-  'ff-chicken-b': '/crispy chicken and fries romz.jpg',
-  'ff-popcorn': '/popcorn romz.jpg',
-  'wr-chicken': '/wraps romz.jpg',
-  'wr-beef': '/wraps romz.jpg',
-  'dr-milkshake': '/assets/Gelato Banner 1.png',
-  'dr-slush': '/assets/Gelato Banner 2.png',
-  'dr-water': '/assets/Gelato Banner 2.png',
-  'dr-sweet': '/assets/Gelato Banner 1.png',
-  'sn-popcorn': '/popcorn romz.jpg',
-  'sn-swiss': '/swiss roll.jpg',
-  'cm-thomas': '/crispy chicken and fries romz.jpg',
-  'cm-nkwame': '/popcorn romz.jpg',
-  'cm-ghadaffi': '/crispy chicken and fries romz.jpg',
-  'cm-patrice': '/wraps romz.jpg',
+type MenuCategoryFilter = CatalogCategorySlug | 'all'
+
+const CATEGORY_CARDS: Record<CatalogCategorySlug, { label: string; image: string; description: string }> = {
+  'ice-creams': {
+    label: 'Ice Creams',
+    image: '/optimized/products/product-ice-cream.webp',
+    description: 'Custom scoops',
+  },
+  gelatos: {
+    label: 'Gelatos',
+    image: '/optimized/products/product-ice-cream.webp',
+    description: 'Creamy sundaes',
+  },
+  'quick-bites': {
+    label: 'Quick Bites',
+    image: '/optimized/products/product-medium-crispy-chicken.webp',
+    description: 'Burgers & crispy bites',
+  },
+  desserts: {
+    label: 'Desserts & Drinks',
+    image: '/optimized/products/product-milkshake.webp',
+    description: 'Cakes & shakes',
+  },
 }
 
-const NOTES_MAP: Record<string, string> = {
-  'ic-choux': 'Pick your flavors & toppings',
-  'ic-brownies': 'Pick your flavors & toppings',
-  'ic-cone': 'Pick your flavors & toppings',
-  'gl-jungle': 'Coconut • Caramelized pineapple',
-  'gl-tropical': 'Pineapple • Passion fruit coulis',
-  'gl-sweet': 'Vanilla • Sprinkles • Vanilla sauce',
-  'gl-choco': 'Chocolate • Brownie bites • Fudge',
-  'gl-coffee': 'Coffee • Honey crumbs • Caramel syrup',
-  'ff-chicken-b': 'Big / Family bucket',
-  'dr-milkshake': 'Cookies, chocolate, or fruit',
-  'dr-sweet': 'Soda or malt',
-  'cm-thomas': 'Crispy chicken & fries · slush · ice cream',
-  'cm-nkwame': 'Popcorn chicken · milkshake · fries',
-  'cm-ghadaffi': 'Family bucket · fries · double milkshake · ice cream',
-  'cm-patrice': 'Chicken wrap · ice cream · take-home popcorn',
-}
+function ProductCard({ product }: { product: CatalogProduct }) {
+  const add = useCart((state) => state.add)
+  const [added, setAdded] = useState(false)
 
-function itemToMenuItem(item: AdminMenuItem): MenuItem {
-  return { id: item.id, name: item.name, priceXaf: item.priceXaf }
-}
-
-function MenuCard({
-  item,
-  isIceCream,
-  onCustomize,
-}: {
-  item: AdminMenuItem
-  isIceCream: boolean
-  onCustomize: (item: MenuItem) => void
-}) {
-  const add = useCart((s) => s.add)
-  const [flash, setFlash] = useState(false)
-
-  const handleAdd = () => {
-    if (isIceCream) {
-      onCustomize(itemToMenuItem(item))
-      return
-    }
-    add(itemToMenuItem(item))
-    setFlash(true)
-    setTimeout(() => setFlash(false), 1200)
+  const addToCart = () => {
+    add({ id: product.id, name: product.name, priceXaf: product.priceXaf })
+    setAdded(true)
+    window.setTimeout(() => setAdded(false), 1400)
   }
 
-  const img = IMG_MAP[item.id]
-
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-shadow hover:shadow-md"
-    >
-      <div className="relative h-36 overflow-hidden bg-romz-gray-bg/60 sm:h-44">
-        {img ? (
-          <img
-            src={img}
-            alt={item.name}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
-          />
-        ) : (
-          <div className="h-full w-full bg-gradient-to-br from-romz-red/10 to-romz-red/5" />
-        )}
-        {item.tag && (
-          <span className="absolute left-2 top-2 rounded-full bg-romz-red px-2.5 py-1 font-mono text-[9px] uppercase tracking-wider text-white shadow">
-            {item.tag}
-          </span>
-        )}
-        {isIceCream && (
-          <span className="absolute right-2 top-2 rounded-full bg-white/90 px-2.5 py-1 font-mono text-[9px] uppercase tracking-wider text-romz-red shadow">
-            Custom
+    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-[0_10px_35px_rgba(26,26,26,0.06)] transition hover:-translate-y-1 hover:border-romz-red/30 hover:shadow-[0_16px_45px_rgba(190,17,44,0.12)]">
+      <div className="relative aspect-square overflow-hidden bg-white p-3 sm:aspect-[4/3] sm:p-3 lg:p-2">
+        <img
+          src={product.imageUrl}
+          alt={product.name}
+          width="720"
+          height="540"
+          className="h-full w-full object-contain transition duration-500 sm:scale-[1.08] lg:scale-[1.14] group-hover:scale-[1.18]"
+          loading={product.featured ? 'eager' : 'lazy'}
+          decoding="async"
+        />
+        {product.badge && (
+          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-romz-red shadow-sm">
+            {product.badge}
           </span>
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-4">
-        <div className="flex-1">
-          <div className="font-headline text-sm font-bold leading-tight text-romz-text-dark">
-            {item.name}
+      <div className="flex flex-1 flex-col p-3 sm:p-5">
+        <h2 className="font-headline text-sm font-bold leading-tight text-romz-text-dark sm:text-lg">
+          {product.name}
+        </h2>
+        <p className="mt-2 flex-1 text-xs leading-relaxed text-romz-text-gray sm:text-sm">
+          {product.description}
+        </p>
+
+        <div className="mt-4 flex flex-col gap-3 border-t border-gray-100 pt-3 sm:mt-5 sm:flex-row sm:items-center sm:justify-between sm:pt-4">
+          <div>
+            {product.customisable && (
+              <span className="block text-[10px] font-medium uppercase tracking-wider text-romz-text-gray">
+                From
+              </span>
+            )}
+            <span className="font-headline text-base font-bold text-romz-red sm:text-lg">
+              {formatXaf(product.priceXaf)}
+            </span>
           </div>
-          {NOTES_MAP[item.id] && (
-            <p className="mt-1 text-[11px] leading-relaxed text-romz-text-dark/50 line-clamp-2">
-              {NOTES_MAP[item.id]}
-            </p>
+
+          {product.customisable ? (
+            <Link to="/ice-creams" className="btn-blue justify-center gap-2 px-3 py-2 text-[11px] sm:px-4 sm:py-2.5 sm:text-xs">
+              Customise <ArrowRight size={14} />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={addToCart}
+              className={`btn justify-center gap-2 px-3 py-2 text-[11px] text-white sm:px-4 sm:py-2.5 sm:text-xs ${added ? 'bg-emerald-600' : 'bg-romz-red hover:bg-romz-red-dark'}`}
+              aria-label={`Add ${product.name} to order`}
+            >
+              {added ? <Check size={14} /> : <ShoppingBag size={14} />}
+              {added ? 'Added' : 'Add'}
+            </button>
           )}
         </div>
-
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <span className="font-headline text-sm font-bold text-romz-red">
-            {formatXaf(item.priceXaf)}
-          </span>
-          <button
-            onClick={handleAdd}
-            className={[
-              'flex size-9 items-center justify-center rounded-full text-sm font-bold transition-all',
-              flash
-                ? 'bg-green-500 text-white scale-110'
-                : 'bg-romz-red text-white hover:bg-romz-red-dark active:scale-95',
-            ].join(' ')}
-            aria-label={isIceCream ? `Customize ${item.name}` : `Add ${item.name}`}
-          >
-            {flash ? '✓' : '+'}
-          </button>
-        </div>
       </div>
-    </motion.div>
+    </article>
   )
 }
 
-function SectionBanner({ src, alt }: { src: string; alt: string }) {
-  return (
-    <div className="mb-6 h-28 overflow-hidden rounded-2xl sm:h-36">
-      <img src={src} alt={alt} className="h-full w-full object-cover" loading="lazy" />
-    </div>
-  )
-}
-
-function MenuSection({
-  id,
-  title,
-  items,
-  isIceCream,
-  bannerSrc,
-  onCustomize,
+function CategoryCarousel({
+  category,
+  onSelect,
 }: {
-  id: string
-  title: string
-  items: AdminMenuItem[]
-  isIceCream: boolean
-  bannerSrc?: string
-  onCustomize: (item: MenuItem) => void
+  category: MenuCategoryFilter
+  onSelect: (category: MenuCategoryFilter) => void
 }) {
-  if (items.length === 0) return null
+  const cards = useMemo(
+    () => [
+      {
+        slug: 'all' as const,
+        label: 'All',
+        image: '/optimized/products/product-milky-popcorn.webp',
+      },
+      ...CATEGORY_ORDER.map((slug) => ({
+        slug,
+        ...CATEGORY_CARDS[slug],
+      })),
+    ],
+    [],
+  )
 
   return (
-    <section id={id} className="scroll-mt-28">
-      {bannerSrc && <SectionBanner src={bannerSrc} alt={title} />}
-      <div className="mb-4 flex items-baseline justify-between">
-        <h2 className="font-headline text-xl font-bold tracking-tight text-romz-text-dark">
-          {title}
-        </h2>
-        <span className="font-mono text-[10px] uppercase tracking-widest text-romz-text-dark/40">
-          {items.length} items
-        </span>
-      </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {items.map((item) => (
-          <MenuCard
-            key={item.id}
-            item={item}
-            isIceCream={isIceCream}
-            onCustomize={onCustomize}
-          />
-        ))}
+    <section
+      aria-labelledby="menu-category-carousel"
+      className="mt-6 overflow-hidden rounded-[2rem] bg-white px-1 py-3 sm:px-2"
+    >
+      <h2 id="menu-category-carousel" className="sr-only">
+        Menu categories
+      </h2>
+
+      <div
+        className="flex snap-x gap-5 overflow-x-auto px-1 pb-2 pt-1 sm:gap-7"
+        role="group"
+        aria-label="Filter menu by category"
+      >
+        {cards.map((card) => {
+          const active = category === card.slug
+
+          return (
+            <button
+              type="button"
+              key={card.slug}
+              onClick={() => onSelect(card.slug)}
+              aria-pressed={active}
+              className={`group flex min-w-[6.75rem] snap-start flex-col items-center rounded-[1.5rem] px-2 py-2 text-center transition ${
+                active
+                  ? 'bg-romz-red/5 text-romz-red'
+                  : 'text-romz-text-dark hover:bg-gray-50 hover:text-romz-red'
+              }`}
+            >
+              <span
+                className={`relative grid size-24 place-items-center overflow-hidden rounded-full bg-romz-red p-2 shadow-[0_12px_28px_rgba(250,1,43,0.22)] transition sm:size-28 ${
+                  active ? 'ring-4 ring-romz-red/15' : 'group-hover:scale-[1.04]'
+                }`}
+              >
+                <img
+                  src={card.image}
+                  alt=""
+                  width="112"
+                  height="112"
+                  loading="lazy"
+                  decoding="async"
+                  className="size-20 rounded-full object-cover shadow-lg transition duration-500 group-hover:scale-110 sm:size-24"
+                />
+              </span>
+              <span className="mt-3 max-w-28 font-headline text-sm font-bold leading-tight">
+                {card.label}
+              </span>
+            </button>
+          )
+        })}
       </div>
     </section>
   )
 }
 
 export function MenuPage() {
-  const allItems = useAdmin((s) => s.menu).filter((m) => m.enabled)
-  const [activeTab, setActiveTab] = useState<Category>('All')
-  const [comboBase, setComboBase] = useState<MenuItem | null>(null)
-  const tabBarRef = useRef<HTMLDivElement>(null)
-  // Prevents the IntersectionObserver from overwriting the tab while the user
-  // explicitly tapped a tab and the page is still scrolling to that section.
-  const userScrollingRef = useRef(false)
+  const { products, loading, error } = useCatalog()
+  const [category, setCategory] = useState<MenuCategoryFilter>('all')
+  const [query, setQuery] = useState('')
 
-  const scrollToSection = (cat: Category) => {
-    setActiveTab(cat)
-    userScrollingRef.current = true
-    clearTimeout((scrollToSection as any)._t)
-    ;(scrollToSection as any)._t = setTimeout(() => {
-      userScrollingRef.current = false
-    }, 1000)
+  const visibleProducts = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase()
+    return products.filter((product) => {
+      const categoryMatches = category === 'all' || product.categorySlug === category
+      const queryMatches =
+        normalizedQuery.length === 0 ||
+        `${product.name} ${product.description} ${product.categoryName}`
+          .toLowerCase()
+          .includes(normalizedQuery)
+      return categoryMatches && queryMatches
+    })
+  }, [category, products, query])
 
-    if (cat === 'All') {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-      return
-    }
-    const el = document.getElementById(`section-${cat.toLowerCase().replace(/ /g, '-')}`)
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const siteOrigin = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, '')
+  const canonicalUrl = `${siteOrigin}/menu`
+  const itemListSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'ROMZ Menu',
+    numberOfItems: visibleProducts.length,
+    itemListElement: visibleProducts.map((product, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: product.name,
+    })),
   }
 
-  // Update active tab on scroll via IntersectionObserver
-  useEffect(() => {
-    const sections = CATEGORIES.filter((c) => c !== 'All').map((c) => ({
-      id: `section-${c.toLowerCase().replace(/ /g, '-')}`,
-      cat: c,
-    }))
-
-    const observers: IntersectionObserver[] = []
-
-    sections.forEach(({ id, cat }) => {
-      const el = document.getElementById(id)
-      if (!el) return
-      const obs = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting && !userScrollingRef.current) setActiveTab(cat)
-        },
-        { rootMargin: '-20% 0px -70% 0px' },
-      )
-      obs.observe(el)
-      observers.push(obs)
-    })
-
-    return () => observers.forEach((o) => o.disconnect())
-  }, [allItems])
-
-  // Scroll the active tab chip horizontally within the tab bar — never touch
-  // page scroll (avoids the "page jumps back up" bug from scrollIntoView).
-  useEffect(() => {
-    const bar = tabBarRef.current
-    if (!bar) return
-    const activeEl = bar.querySelector(`[data-tab="${activeTab}"]`) as HTMLElement
-    if (!activeEl) return
-    const center = activeEl.offsetLeft - bar.offsetWidth / 2 + activeEl.offsetWidth / 2
-    bar.scrollTo({ left: center, behavior: 'smooth' })
-  }, [activeTab])
-
-  const sections: { cat: Category; bannerSrc?: string }[] = [
-    { cat: 'Ice Creams', bannerSrc: '/assets/Ice Cream banner 1.png' },
-    { cat: 'Gelatos', bannerSrc: '/assets/Gelato Banner 1.png' },
-    { cat: 'Fast Food' },
-    { cat: 'Wraps' },
-    { cat: 'Drinks' },
-    { cat: 'Snacks' },
-    { cat: 'Combos' },
-  ]
-
   return (
-    <SiteChrome brandName="Romz">
+    <SiteChrome brandName="ROMZ">
       <Helmet>
-        <title>Menu | ROMZ</title>
+        <title>ROMZ Menu | Ice Cream, Gelato & Fast Food in Bamenda</title>
         <meta
           name="description"
-          content="Browse the full ROMZ menu. Ice creams, gelatos, fast food, wraps, drinks, snacks, and combos. Order in seconds."
+          content="Browse ROMZ ice cream, gelato, burgers, crispy chicken, wraps, milkshakes and desserts. Add your favourites and order on WhatsApp."
         />
+        <link rel="canonical" href={canonicalUrl} />
+        <meta property="og:title" content="ROMZ Menu | Bamenda" />
+        <meta property="og:description" content="Browse the full ROMZ menu and order your favourites in a few taps." />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={canonicalUrl} />
+        <script type="application/ld+json">{JSON.stringify(itemListSchema)}</script>
       </Helmet>
 
-      {/* Hero banner */}
-      <div className="mb-6 overflow-hidden rounded-2xl sm:rounded-3xl">
-        <picture>
-          <source media="(max-width: 767px)" srcSet="/assets/Ice Cream banner 2.png" />
+      <section className="overflow-hidden rounded-[2rem] border border-gray-200 bg-white shadow-[0_10px_35px_rgba(26,26,26,0.06)]">
+        <Link to="/offers/world-cup-package" aria-label="View World Cup Package offer" className="block transition hover:opacity-95">
           <img
-            src="/assets/Ice Cream banner 1.png"
-            alt="ROMZ Menu"
-            className="h-40 w-full object-cover sm:h-52"
+            src="/optimized/promo-world-cup-package-corrected.webp"
+            alt="ROMZ World Cup Package offer with milky popcorn, milkshakes and ice cream"
+            width="1600"
+            height="382"
+            className="w-full"
             fetchPriority="high"
           />
-        </picture>
-      </div>
+        </Link>
+      </section>
 
-      <div className="mb-6">
-        <h1 className="font-headline text-3xl font-bold tracking-tight text-romz-text-dark sm:text-4xl">
-          Our Menu
-        </h1>
-        <p className="mt-1 text-sm text-romz-text-dark/55">
-          Tap <span className="font-bold text-romz-red">+</span> to add · Ice creams open a customizer
-        </p>
-      </div>
+      <CategoryCarousel category={category} onSelect={setCategory} />
 
-      {/* Sticky category tabs */}
-      <div className="sticky top-[88px] z-30 -mx-4 mb-6 bg-white/90 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div
-          ref={tabBarRef}
-          className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide"
-        >
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              data-tab={cat}
-              onClick={() => scrollToSection(cat)}
-              className={[
-                'shrink-0 rounded-full px-4 py-2 font-headline text-xs font-semibold transition-all',
-                activeTab === cat
-                  ? 'bg-romz-red text-white shadow-sm'
-                  : 'bg-gray-100 text-romz-text-dark/70 hover:bg-gray-200',
-              ].join(' ')}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-      </div>
+      <section aria-label="Menu search" className="sticky top-[105px] z-30 -mx-4 mt-6 border-y border-gray-100 bg-white/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-romz-text-gray">
+              Now browsing
+            </p>
+            <p className="truncate font-headline text-sm font-bold text-romz-text-dark">
+              {category === 'all' ? 'Everything on the menu' : CATEGORY_LABELS[category]}
+            </p>
+          </div>
 
-      {/* Menu sections */}
-      <div className="space-y-12">
-        {sections.map(({ cat, bannerSrc }) => {
-          const prefix = PREFIX_MAP[cat]
-          const items = allItems.filter((m) => m.id.startsWith(prefix))
-          return (
-            <MenuSection
-              key={cat}
-              id={`section-${cat.toLowerCase().replace(/ /g, '-')}`}
-              title={cat}
-              items={items}
-              isIceCream={cat === 'Ice Creams'}
-              bannerSrc={bannerSrc}
-              onCustomize={setComboBase}
+          <label className="relative block lg:w-72">
+            <span className="sr-only">Search the ROMZ menu</span>
+            <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-romz-text-gray" size={16} />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search burgers, gelato…"
+              className="h-11 w-full rounded-full border border-gray-200 bg-white pl-11 pr-4 text-sm outline-none transition focus:border-romz-red focus:ring-2 focus:ring-romz-red/15"
             />
-          )
-        })}
+          </label>
+        </div>
+      </section>
+
+      <div className="mt-8 flex items-end justify-between gap-4">
+        <div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-romz-text-gray">Current selection</p>
+          <h2 className="mt-1 font-headline text-2xl font-bold text-romz-text-dark">
+            {category === 'all' ? 'Everything on the menu' : CATEGORY_LABELS[category]}
+          </h2>
+        </div>
+        <span className="font-mono text-xs text-romz-text-gray" aria-live="polite">
+          {loading ? 'Updating…' : `${visibleProducts.length} item${visibleProducts.length === 1 ? '' : 's'}`}
+        </span>
       </div>
 
-      <ComboSheet base={comboBase} onClose={() => setComboBase(null)} />
+      {error && (
+        <p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-xs text-amber-900" role="status">
+          Live menu updates are temporarily unavailable; showing the saved ROMZ menu.
+        </p>
+      )}
+
+      {visibleProducts.length > 0 ? (
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          {visibleProducts.map((product) => <ProductCard key={product.id} product={product} />)}
+        </div>
+      ) : (
+        <div className="mt-6 rounded-3xl border border-dashed border-gray-300 px-6 py-16 text-center">
+          <h2 className="font-headline text-xl font-bold">No treats found</h2>
+          <p className="mt-2 text-sm text-romz-text-gray">Try a different search or category.</p>
+          <button type="button" onClick={() => { setQuery(''); setCategory('all') }} className="btn-outline-blue mt-5 px-5 py-2.5 text-xs">
+            Reset filters
+          </button>
+        </div>
+      )}
     </SiteChrome>
   )
 }

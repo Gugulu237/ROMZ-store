@@ -1,15 +1,17 @@
 import type React from 'react'
 import { Helmet, HelmetProvider } from 'react-helmet-async'
-import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { SiteChrome } from './components/SiteChrome'
 import { buildWhatsAppLink } from './lib/whatsapp'
 import { formatXaf, useCart } from './store/cart'
-import { useState, useRef, useEffect } from 'react'
+import { lazy, Suspense, useState, useRef, useEffect } from 'react'
 import { loadGoogleMaps } from './lib/gmaps'
 import { useForm } from 'react-hook-form'
 import { useAdmin } from './store/admin'
 import { X, MapPin, ShoppingBag, Scooter } from 'lucide-react'
+
+const MenuPage = lazy(() => import('./pages/MenuPage').then((module) => ({ default: module.MenuPage })))
 
 const ROMZ_BRANCHES = [
   {
@@ -56,22 +58,197 @@ const fadeUp = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] as const } },
 } as const
 
+const HOME_PROMOS = [
+  {
+    title: 'Crispy Feast Pack',
+    href: '/offers/crispy-feast-pack',
+    src: '/optimized/promo-crispy-feast-pack-corrected.webp',
+    alt: 'ROMZ Crispy Feast Pack with crispy chicken, fries, milkshakes and combo price',
+    width: 1600,
+    height: 301,
+    featured: true,
+  },
+  {
+    title: 'Create Your Ice Cream',
+    href: '/ice-creams',
+    src: '/optimized/home-create-ice-cream.webp',
+    alt: 'Create your own ice cream at ROMZ',
+    width: 1200,
+    height: 560,
+    featured: true,
+  },
+  {
+    title: 'Family Pack',
+    href: '/offers/family-pack',
+    src: '/optimized/promo-family-pack-corrected.webp',
+    alt: 'ROMZ Family Pack with burgers, crispy chicken, fries and milkshakes',
+    width: 1600,
+    height: 1248,
+    featured: false,
+  },
+  {
+    title: 'Friends Combo',
+    href: '/offers/friends-combo',
+    src: '/optimized/promo-friends-combo-corrected.webp',
+    alt: 'ROMZ Friends Combo with burgers, fries and milkshakes',
+    width: 1600,
+    height: 1404,
+    featured: false,
+  },
+  {
+    title: 'Shawarma Party Pack',
+    href: '/offers/shawarma-party-pack',
+    src: '/optimized/promo-shawarma-party-pack-corrected.webp',
+    alt: 'ROMZ Shawarma Party Pack with shawarma, fries and milkshakes',
+    width: 1600,
+    height: 1143,
+    featured: false,
+  },
+  {
+    title: 'Sweet Together Pack',
+    href: '/offers/sweet-together-pack',
+    src: '/optimized/promo-sweet-together-pack-corrected.webp',
+    alt: 'ROMZ Sweet Together Pack with Swiss rolls and ice cream',
+    width: 1600,
+    height: 1143,
+    featured: false,
+  },
+  {
+    title: 'Ultimate ROMZ Party Pack',
+    href: '/offers/ultimate-romz-party-pack',
+    src: '/optimized/promo-ultimate-romz-party-pack-corrected.webp',
+    alt: 'ROMZ Ultimate Party Pack with burgers, shawarma, crispy chicken, fries, milkshakes and ice cream',
+    width: 1600,
+    height: 1248,
+    featured: true,
+  },
+] as const
+
+const PARTY_OFFERS = [
+  {
+    slug: 'world-cup-package',
+    title: 'World Cup Package',
+    shortDescription: 'A match-day dessert deal with milky popcorn, milkshakes and ice cream for sharing.',
+    image: '/optimized/promo-world-cup-package-corrected.webp',
+    alt: 'ROMZ World Cup Package with milky popcorn, milkshakes and ice cream',
+    width: 1600,
+    height: 382,
+    originalPriceXaf: 4500,
+    salePriceXaf: 4050,
+    savingsXaf: 450,
+    items: ['2 milky popcorn', '2 milkshakes', '2 ice creams with 2 scoops each'],
+  },
+  {
+    slug: 'crispy-feast-pack',
+    title: 'Crispy Feast Pack',
+    shortDescription: 'A crispy chicken, fries and milkshake pack built for a hungry group.',
+    image: '/optimized/promo-crispy-feast-pack-corrected.webp',
+    alt: 'ROMZ Crispy Feast Pack with crispy chicken, fries and milkshakes',
+    width: 1600,
+    height: 301,
+    originalPriceXaf: 14250,
+    salePriceXaf: 12800,
+    savingsXaf: 1450,
+    items: ['3 crispy chicken pieces', '3 fries', '3 milkshakes'],
+  },
+  {
+    slug: 'friends-combo',
+    title: 'Friends Combo',
+    shortDescription: 'An easy shareable combo for two friends craving burgers, fries, shakes and ice cream.',
+    image: '/optimized/promo-friends-combo-corrected.webp',
+    alt: 'ROMZ Friends Combo with burgers, fries, milkshakes and ice cream',
+    width: 1600,
+    height: 1404,
+    originalPriceXaf: 6500,
+    salePriceXaf: 5900,
+    savingsXaf: 600,
+    items: ['2 burgers', '2 fries', '2 milkshakes', '1 ice cream with 2 scoops'],
+  },
+  {
+    slug: 'shawarma-party-pack',
+    title: 'Shawarma Party Pack',
+    shortDescription: 'Beef shawarma and milkshakes for a quick, satisfying party order.',
+    image: '/optimized/promo-shawarma-party-pack-corrected.webp',
+    alt: 'ROMZ Shawarma Party Pack with beef shawarma and milkshakes',
+    width: 1600,
+    height: 1143,
+    originalPriceXaf: 8250,
+    salePriceXaf: 7400,
+    savingsXaf: 850,
+    items: ['3 beef shawarmas', '3 milkshakes'],
+  },
+  {
+    slug: 'sweet-together-pack',
+    title: 'Sweet Together Pack',
+    shortDescription: 'A dessert-first pack for sharing swiss rolls and creamy ice cream.',
+    image: '/optimized/promo-sweet-together-pack-corrected.webp',
+    alt: 'ROMZ Sweet Together Pack with swiss roll cakes and ice cream',
+    width: 1600,
+    height: 1143,
+    originalPriceXaf: 8000,
+    salePriceXaf: 7200,
+    savingsXaf: 800,
+    items: ['4 swiss roll cakes', '4 ice creams with 2 scoops each'],
+  },
+  {
+    slug: 'family-pack',
+    title: 'Family Pack',
+    shortDescription: 'A family-sized mix of burgers, crispy chicken, fries and milkshakes.',
+    image: '/optimized/promo-family-pack-corrected.webp',
+    alt: 'ROMZ Family Pack with burgers, crispy chicken, fries and milkshakes',
+    width: 1600,
+    height: 1248,
+    originalPriceXaf: 16000,
+    salePriceXaf: 14400,
+    savingsXaf: 1600,
+    items: ['4 burgers', '2 crispy chicken pieces', '4 fries', '4 milkshakes'],
+  },
+  {
+    slug: 'ultimate-romz-party-pack',
+    title: 'Ultimate ROMZ Party Pack',
+    shortDescription: 'The full ROMZ party spread with burgers, shawarma, crispy chicken, fries, shakes and ice cream.',
+    image: '/optimized/promo-ultimate-romz-party-pack-corrected.webp',
+    alt: 'ROMZ Ultimate Party Pack with burgers, shawarma, crispy chicken, fries, milkshakes and ice cream',
+    width: 1600,
+    height: 1248,
+    originalPriceXaf: 30500,
+    salePriceXaf: 27000,
+    savingsXaf: 3500,
+    items: [
+      '3 beef burgers',
+      '3 beef shawarmas',
+      '4 crispy chicken pieces',
+      '4 fries',
+      '4 milkshakes',
+      '4 ice creams with 2 scoops each',
+    ],
+  },
+] as const
+
 
 export default function App() {
   return (
     <HelmetProvider>
       <Helmet
-        defaultTitle="Romz OS"
-        titleTemplate="%s | Romz OS"
+        defaultTitle="ROMZ | Ice Cream, Gelato & Fast Food in Bamenda"
         htmlAttributes={{ lang: 'en' }}
       >
         <link rel="icon" type="image/png" href="/favicon.png" />
       </Helmet>
       <BrowserRouter>
-        <div className="min-h-dvh bg-white text-romz-text-dark font-sans select-none">
+        <div className="min-h-dvh bg-white font-sans text-romz-text-dark">
           <Routes>
             <Route index element={<Home />} />
+            <Route
+              path="/menu"
+              element={(
+                <Suspense fallback={<div className="grid min-h-dvh place-items-center text-sm text-romz-text-gray">Loading menu…</div>}>
+                  <MenuPage />
+                </Suspense>
+              )}
+            />
             <Route path="/ice-creams" element={<IceCreamsPage />} />
+            <Route path="/offers/:offerSlug" element={<OfferPage />} />
             <Route path="/gelatos" element={<GelatosPage />} />
             <Route path="/quickbites" element={<DessertsPage />} />
             <Route path="/desserts" element={<SweetsPage />} />
@@ -95,11 +272,21 @@ function PageShell({
   description: string
   children: React.ReactNode
 }) {
+  const siteOrigin = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, '')
+  const canonicalUrl = `${siteOrigin}${window.location.pathname}`
+
   return (
     <SiteChrome brandName="Romz">
       <Helmet>
         <title>{title}</title>
         <meta name="description" content={description} />
+        <link rel="canonical" href={canonicalUrl} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={canonicalUrl} />
+        <meta property="og:image" content={`${siteOrigin}/optimized/promo-crispy-feast-pack-corrected.webp`} />
+        <meta name="twitter:card" content="summary_large_image" />
       </Helmet>
       {children}
     </SiteChrome>
@@ -131,12 +318,47 @@ function Home() {
   const [deliveryOpen, setDeliveryOpen] = useState(false)
   const [chosenBranch, setChosenBranch] = useState<typeof ROMZ_BRANCHES[0] | null>(null)
   const [deliveryAddress, setDeliveryAddress] = useState<string | null>(null)
+  const localBusinessSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Restaurant',
+    name: 'ROMZ Ice Cream Paradise',
+    description: "Bamenda's destination for artisan ice cream, gelato, burgers, crispy chicken, wraps and desserts.",
+    image: `${(import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, '')}/optimized/promo-crispy-feast-pack-corrected.webp`,
+    servesCuisine: ['Ice cream', 'Gelato', 'Fast food', 'Desserts'],
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Bamenda',
+      addressRegion: 'North West',
+      addressCountry: 'CM',
+    },
+    telephone: ['+237650381612', '+237682299735'],
+    sameAs: [
+      'https://www.instagram.com/romz_icp',
+      'https://www.facebook.com/people/Romz-icecream-paradise/100027584606468/',
+      'https://www.tiktok.com/@icecreamparadise1',
+    ],
+  }
 
   return (
     <PageShell
-      title="ROMZ | Artisan Ice Cream, Gelato & Desserts | Mile 2"
-      description="Experience Bamenda's premier 24/7 dessert destination. Artisan ice cream, Italian gelato, fresh pizza, and handcrafted sweet treats at Mile 2. Open always."
+      title="ROMZ | Ice Cream, Gelato & Fast Food in Bamenda"
+      description="Order artisan ice cream, gelato, burgers, crispy chicken, wraps, milkshakes and desserts from ROMZ in Bamenda for delivery or takeaway."
     >
+      <Helmet>
+        <script type="application/ld+json">{JSON.stringify(localBusinessSchema)}</script>
+      </Helmet>
+
+      <section className="mb-7 text-center">
+        <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-romz-red">Two branches in Bamenda</div>
+        <h1 className="mx-auto mt-3 max-w-3xl font-headline text-4xl font-bold leading-[0.95] text-romz-text-dark sm:text-6xl">
+          Big cravings. Fresh flavour. Pure ROMZ.
+        </h1>
+        <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-romz-text-gray sm:text-base">
+          Build your own ice cream or order gelato, crispy bites, burgers, wraps and desserts in a few taps.
+        </p>
+        <Link to="/menu" className="btn-blue mt-5 gap-2 px-6 py-3">Browse the full menu</Link>
+      </section>
+
       {/* Order mode toggle */}
       <div className="mb-6 flex flex-col items-center gap-3">
         <p className="font-alternate text-2xl italic text-romz-red">
@@ -197,101 +419,222 @@ function Home() {
       <BranchPickerModal
         open={pickupOpen}
         onClose={() => setPickupOpen(false)}
-        onSelect={(branch) => { setChosenBranch(branch); setPickupOpen(false); setOrderMode('venue'); setSelectedBranchPhone(branch.phone); navigate('/quickbites') }}
+        onSelect={(branch) => { setChosenBranch(branch); setPickupOpen(false); setOrderMode('venue'); setSelectedBranchPhone(branch.phone); navigate('/menu') }}
       />
 
       {/* Delivery → address search */}
       <DeliveryAddressModal
         open={deliveryOpen}
         onClose={() => setDeliveryOpen(false)}
-        onConfirm={(addr) => { setDeliveryAddress(addr); setPrefilledAddress(addr); setOrderMode('delivery'); setDeliveryOpen(false); navigate('/quickbites') }}
+        onConfirm={(addr) => { setDeliveryAddress(addr); setPrefilledAddress(addr); setOrderMode('delivery'); setDeliveryOpen(false); navigate('/menu') }}
       />
 
-      {/* ── Row 1: Full-width hero ── */}
-      <Link to="/ice-creams" className="block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:rounded-none md:border-0">
-        <picture className="block w-full">
-          <source media="(max-width: 767px)" srcSet="/assets/Home Page Banner 1 v2.png" />
-          <img
-            src="/fassests/Home Page Banner 1.png"
-            alt="ROMZ"
-            className="w-full"
-            fetchPriority="high"
-          />
-        </picture>
-      </Link>
+      <HomePromoGrid />
 
-      {/* ── Row 2 desktop: large left 3/5 + two stacked right 2/5 ── */}
-      {/* Mobile: plain stack, untouched */}
-      <div className="md:mt-1 md:flex md:h-[480px] md:gap-2">
-        <Link to="/ice-creams" className="mt-10 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:w-3/5 md:rounded-none md:border-0">
-          <img
-            src="/fassests/Create your ice cream at ROMZ.png"
-            alt="Create your ice cream at ROMZ"
-            className="w-full object-cover md:h-full"
-            loading="eager"
-          />
-        </Link>
-        <div className="md:flex md:w-2/5 md:flex-col md:gap-2">
-          <Link to="/quickbites" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:flex-1 md:rounded-none md:border-0">
-            <video
-              src="/fassests/fries video.mp4"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="none"
-              poster="/fassests/Chicken pops and Fries Banner.png"
-              className="w-full object-cover md:h-full"
-            />
-          </Link>
-          <Link to="/gelatos" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:flex-1 md:rounded-none md:border-0">
-            <img
-              src="/fassests/mix Gelato sundae.png"
-              alt="Mix Gelato Sundae"
-              className="w-full object-cover md:h-full"
-              loading="lazy"
-            />
-          </Link>
+      <HomeTestimonials />
+    </PageShell>
+  )
+}
+
+
+function HomePromoGrid() {
+  const [
+    crispyFeastPromo,
+    createIceCreamPromo,
+    familyPromo,
+    friendsPromo,
+    shawarmaPromo,
+    sweetPromo,
+    ultimatePromo,
+  ] = HOME_PROMOS
+
+  return (
+    <section
+      className="mt-8 space-y-3 sm:space-y-4"
+      aria-label="ROMZ combo pack promotions"
+    >
+      <HomePromoTile promo={crispyFeastPromo} priority />
+
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-[1.65fr_1fr] md:items-start">
+        <HomePromoTile promo={friendsPromo} />
+        <div className="grid gap-3 sm:gap-4">
+          <HomePromoTile promo={shawarmaPromo} />
+          <HomePromoTile promo={sweetPromo} />
         </div>
       </div>
 
-      {/* ── Row 3 desktop: 2 cards side by side + full-width foundation below ── */}
-      {/* Mobile: plain stack, untouched */}
-
-      {/* Top two cards */}
-      <div className="md:mt-2 md:flex md:gap-2">
-        <Link to="/quickbites" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:flex-1 md:rounded-none md:border-0">
-          <img
-            src="/fassests/beef burger.png"
-            alt="Beef Burger"
-            className="w-full"
-            loading="lazy"
-          />
-        </Link>
-        <Link to="/quickbites" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-0 md:flex-1 md:rounded-none md:border-0">
-          <img
-            src="/fassests/milk shake.png"
-            alt="Milk Shake"
-            className="w-full"
-            loading="lazy"
-          />
-        </Link>
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 md:items-start">
+        <HomePromoTile promo={familyPromo} />
+        <HomePromoTile promo={ultimatePromo} />
       </div>
 
-      {/* Full-width foundation banner */}
-      <Link to="/quickbites#food-combos" className="mt-6 block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90 md:mt-2 md:rounded-none md:border-0">
-        <video
-          src="/fassests/crispy.mp4"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="none"
-          poster="/fassests/crispy.png"
-          className="w-full"
-        />
-      </Link>
-      <HomeTestimonials />
+      <HomePromoTile promo={createIceCreamPromo} />
+    </section>
+  )
+}
+
+
+function HomePromoTile({
+  promo,
+  priority = false,
+}: {
+  promo: (typeof HOME_PROMOS)[number]
+  priority?: boolean
+}) {
+  return (
+    <Link
+      to={promo.href}
+      aria-label={`View ${promo.title}`}
+      className="group block overflow-hidden rounded-[1.35rem] border border-gray-200 bg-white shadow-[0_10px_35px_rgba(26,26,26,0.06)] transition duration-300 hover:-translate-y-0.5 hover:border-romz-red/30 hover:shadow-[0_16px_45px_rgba(190,17,44,0.12)] sm:rounded-[1.75rem]"
+    >
+      <img
+        src={promo.src}
+        alt={promo.alt}
+        width={promo.width}
+        height={promo.height}
+        className="block h-auto w-full"
+        loading={priority ? 'eager' : 'lazy'}
+        decoding="async"
+        fetchPriority={priority ? 'high' : undefined}
+      />
+    </Link>
+  )
+}
+
+
+function OfferPage() {
+  const { offerSlug } = useParams()
+  const add = useCart((s) => s.add)
+  const [added, setAdded] = useState(false)
+  const offer = PARTY_OFFERS.find((item) => item.slug === offerSlug)
+
+  if (!offer) return <Navigate to="/" replace />
+
+  const siteOrigin = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, '')
+  const offerUrl = `${siteOrigin}/offers/${offer.slug}`
+  const savingsPercent = Math.round((offer.savingsXaf / offer.originalPriceXaf) * 100)
+  const productSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: offer.title,
+    description: `${offer.shortDescription} Includes ${offer.items.join(', ')}.`,
+    image: `${siteOrigin}${offer.image}`,
+    url: offerUrl,
+    brand: {
+      '@type': 'Brand',
+      name: 'ROMZ',
+    },
+    offers: {
+      '@type': 'Offer',
+      price: offer.salePriceXaf,
+      priceCurrency: 'XAF',
+      availability: 'https://schema.org/InStock',
+      url: offerUrl,
+    },
+  }
+
+  const addOfferToCart = () => {
+    add({
+      id: `offer-${offer.slug}`,
+      name: offer.title,
+      priceXaf: offer.salePriceXaf,
+      badge: `Save ${formatXaf(offer.savingsXaf)}`,
+    })
+    setAdded(true)
+    window.setTimeout(() => setAdded(false), 1800)
+  }
+
+  return (
+    <PageShell
+      title={`${offer.title} | ROMZ Offers`}
+      description={`${offer.title}: ${offer.shortDescription} Now ${formatXaf(offer.salePriceXaf)} instead of ${formatXaf(offer.originalPriceXaf)}.`}
+    >
+      <Helmet>
+        <script type="application/ld+json">{JSON.stringify(productSchema)}</script>
+      </Helmet>
+
+      <article className="mx-auto max-w-5xl">
+        <Link
+          to="/"
+          className="mb-5 inline-flex items-center rounded-full border border-gray-200 bg-white px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-romz-text-gray transition hover:border-romz-red/30 hover:text-romz-red"
+        >
+          Back to offers
+        </Link>
+
+        <section className="overflow-hidden rounded-[2rem] border border-gray-200 bg-white shadow-[0_16px_55px_rgba(26,26,26,0.08)]">
+          <img
+            src={offer.image}
+            alt={offer.alt}
+            width={offer.width}
+            height={offer.height}
+            className="w-full"
+            fetchPriority="high"
+          />
+
+          <div className="grid gap-8 p-5 sm:p-8 lg:grid-cols-[1.05fr_0.95fr] lg:p-10">
+            <div>
+              <div className="inline-flex rounded-full bg-romz-red px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-white">
+                Group offer · Save {savingsPercent}%
+              </div>
+              <h1 className="mt-4 font-headline text-4xl font-bold leading-none text-romz-text-dark sm:text-5xl">
+                {offer.title}
+              </h1>
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-romz-text-gray sm:text-base">
+                {offer.shortDescription}
+              </p>
+
+              <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-3xl bg-romz-red px-5 py-4 text-white">
+                  <div className="font-mono text-[10px] uppercase tracking-widest text-white/70">Offer price</div>
+                  <div className="mt-1 font-headline text-3xl font-bold">{formatXaf(offer.salePriceXaf)}</div>
+                </div>
+                <div className="rounded-3xl border border-gray-200 bg-gray-50 px-5 py-4">
+                  <div className="font-mono text-[10px] uppercase tracking-widest text-romz-text-gray">Normal price</div>
+                  <div className="mt-1 font-headline text-2xl font-bold text-romz-text-dark line-through decoration-romz-red decoration-2">
+                    {formatXaf(offer.originalPriceXaf)}
+                  </div>
+                </div>
+                <div className="rounded-3xl border border-yellow-200 bg-yellow-50 px-5 py-4">
+                  <div className="font-mono text-[10px] uppercase tracking-widest text-yellow-700">You save</div>
+                  <div className="mt-1 font-headline text-2xl font-bold text-romz-text-dark">{formatXaf(offer.savingsXaf)}</div>
+                </div>
+              </div>
+            </div>
+
+            <aside className="rounded-[1.75rem] border border-gray-100 bg-gray-50 p-5">
+              <h2 className="font-headline text-2xl font-bold text-romz-text-dark">What’s inside</h2>
+              <ul className="mt-4 space-y-3">
+                {offer.items.map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-sm text-romz-text-gray">
+                    <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-romz-red text-[11px] font-bold text-white">✓</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-6 rounded-2xl bg-white p-4 text-sm leading-relaxed text-romz-text-gray">
+                Discount is applied automatically. Add this pack to your cart and it will use the offer price of{' '}
+                <span className="font-bold text-romz-red">{formatXaf(offer.salePriceXaf)}</span>.
+              </div>
+
+              <button
+                type="button"
+                onClick={addOfferToCart}
+                className={`btn-blue mt-5 w-full justify-center gap-2 py-4 text-sm transition ${added ? 'scale-[1.02] bg-emerald-600' : ''}`}
+              >
+                <ShoppingBag size={17} />
+                {added ? 'Offer added to cart' : `Add offer to cart · ${formatXaf(offer.salePriceXaf)}`}
+              </button>
+              <Link
+                to="/menu"
+                className="mt-3 flex justify-center rounded-full px-4 py-3 text-sm font-semibold text-romz-text-gray transition hover:text-romz-red"
+              >
+                Keep browsing menu
+              </Link>
+            </aside>
+          </div>
+        </section>
+      </article>
     </PageShell>
   )
 }
@@ -356,7 +699,7 @@ function BranchMap({ onMarkerClick }: { onMarkerClick: (branch: typeof ROMZ_BRAN
           el.innerHTML = `
             <div style="display:flex;flex-direction:column;align-items:center;">
               <div style="width:54px;height:54px;background:#BE112C;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 4px 20px rgba(190,17,44,0.6);">
-                <img src="/assets/logoromzz-removebg-preview.png" style="width:42px;height:42px;object-fit:contain;" draggable="false" />
+                <img src="/optimized/romz-logo-marker.webp" style="width:42px;height:42px;object-fit:contain;" draggable="false" />
               </div>
               <div style="width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:13px solid #BE112C;margin-top:-1px;filter:drop-shadow(0 3px 3px rgba(190,17,44,0.35));"></div>
             </div>`
@@ -461,9 +804,10 @@ function BranchPickerModal({
   onSelect: (branch: typeof ROMZ_BRANCHES[0]) => void
 }) {
   const [activeBranch, setActiveBranch] = useState<typeof ROMZ_BRANCHES[0] | null>(null)
-
-  // Reset active branch each time the modal opens
-  useEffect(() => { if (open) setActiveBranch(null) }, [open])
+  const handleClose = () => {
+    setActiveBranch(null)
+    onClose()
+  }
 
   return (
     <AnimatePresence>
@@ -476,7 +820,7 @@ function BranchPickerModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
-            onClick={onClose}
+            onClick={handleClose}
           />
 
           {/* Sheet */}
@@ -500,7 +844,7 @@ function BranchPickerModal({
                   </h2>
                 </div>
                 <button
-                  onClick={onClose}
+                  onClick={handleClose}
                   aria-label="Close"
                   className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
                 >
@@ -603,6 +947,17 @@ function DeliveryAddressModal({
   const [etaText, setEtaText] = useState<string | null>(null)
   const [locating, setLocating] = useState(false)
   const [geoError, setGeoError] = useState<string | null>(null)
+  const handleClose = () => {
+    setAddress('')
+    setEtaText(null)
+    setLocating(false)
+    setGeoError(null)
+    if (inputRef.current) inputRef.current.value = ''
+    mapInstanceRef.current = null
+    markerRef.current = null
+    autocompleteRef.current = null
+    onClose()
+  }
 
   const handleUseLocation = () => {
     if (!navigator.geolocation) return
@@ -649,20 +1004,6 @@ function DeliveryAddressModal({
       { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
     )
   }
-
-  // Reset everything when modal closes
-  useEffect(() => {
-    if (!open) {
-      setAddress('')
-      setEtaText(null)
-      setLocating(false)
-      setGeoError(null)
-      if (inputRef.current) inputRef.current.value = ''
-      mapInstanceRef.current = null
-      markerRef.current = null
-      autocompleteRef.current = null
-    }
-  }, [open])
 
   // Init map + Places Autocomplete once the DOM is ready
   useEffect(() => {
@@ -717,7 +1058,7 @@ function DeliveryAddressModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
-            onClick={onClose}
+            onClick={handleClose}
           />
 
           <motion.div
@@ -735,7 +1076,7 @@ function DeliveryAddressModal({
                   <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">Order Delivery</p>
                   <h2 className="font-headline text-xl font-bold text-white">Add Delivery Address</h2>
                 </div>
-                <button onClick={onClose} aria-label="Close"
+                <button onClick={handleClose} aria-label="Close"
                   className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25">
                   <X size={16} />
                 </button>
@@ -813,7 +1154,7 @@ function DeliveryAddressModal({
             <div className="shrink-0 border-t border-gray-100 bg-white px-5 py-4">
               <button
                 disabled={!address.trim()}
-                onClick={() => onConfirm(address.trim())}
+                onClick={() => { onConfirm(address.trim()); handleClose() }}
                 className="btn-blue w-full py-3.5 text-sm disabled:opacity-40"
               >
                 Continue
@@ -831,10 +1172,29 @@ function DeliveryAddressModal({
 
 const CONFIGURATOR_DATA = {
   flavors: {
-    Nuts: ['🫘 Pistachio', '🌰 Almonds', '🌰 Hazelnuts', '🥜 Peanut butter'],
-    Fruits: ['🥥 Coconut', '🍍 Pineapple', '🍓 Strawberry', '🍌 Caramelized Bananas', '🥭 Mangoes'],
-    Beans: ['☕ Coffee', '🍫 Chocolate'],
-    Assorted: ['🍪 Biscoff', '🍪 Dark cookies', '🍦 Cookies and Cream', '🍮 Salted Caramel'],
+    Nuts: [
+      { name: 'Almond Nuts', image: '/optimized/flavors/flavor-almond-nuts.webp' },
+      { name: 'Hazelnuts', image: '/optimized/flavors/flavor-hazelnuts.webp' },
+      { name: 'Peanuts', image: '/optimized/flavors/flavor-peanut-ice-cream.webp' },
+      { name: 'Pistachio Nuts', image: '/optimized/flavors/flavor-pistachio-ice-cream.webp' },
+    ],
+    Fruits: [
+      { name: 'Banana', image: '/optimized/flavors/flavor-banana-ice-cream.webp' },
+      { name: 'Coconut', image: '/optimized/flavors/flavor-coconut-ice-cream.webp' },
+      { name: 'Mango', image: '/optimized/flavors/flavor-mango-ice-cream.webp' },
+      { name: 'Pineapple', image: '/optimized/flavors/flavor-pineapple-ice-cream.webp' },
+      { name: 'Strawberry', image: '/optimized/flavors/flavor-strawberry-ice-cream.webp' },
+    ],
+    Beans: [
+      { name: 'Coffee', image: '/optimized/flavors/flavor-coffee-ice-cream.webp' },
+      { name: 'Chocolate', image: '/optimized/flavors/flavor-chocolate-ice-cream.webp' },
+    ],
+    Assorted: [
+      { name: 'Biscoff Cookies', image: '/optimized/flavors/flavor-biscoff-cookies.webp' },
+      { name: 'Chocolate Cookies', image: '/optimized/flavors/flavor-chocolate-cookies.webp' },
+      { name: 'Cookies & Cream', image: '/optimized/flavors/flavor-cookies-and-cream.webp' },
+      { name: 'Salted Caramel', image: '/optimized/flavors/flavor-salted-caramel.webp' },
+    ],
   },
   toppings: [
     '🧁 Brownies bites', '🍦 Vanilla crunches', '🥥 Coconut sweet', '🍍 Caramelized pineapple',
@@ -870,8 +1230,8 @@ function IceCreamsPage() {
   }
 
   const handleAdd = () => {
-    if (!selectedServer || (selectedFlavors.length === 0 && selectedToppings.length === 0)) {
-      setErrorMsg('Please choose at least one flavor or topping.')
+    if (!selectedServer || selectedFlavors.length < 2) {
+      setErrorMsg('Choose at least 2 flavours to continue.')
       return
     }
     addCustom({ ...selectedServer, priceXaf: iceCreamPrice }, {
@@ -892,8 +1252,10 @@ function IceCreamsPage() {
     >
       <section className="overflow-hidden rounded-luxeLg border border-gray-200">
         <img
-          src="/assets/Ice Cream banner 11.png"
-          alt="Build Your Own Ice Cream at ROMZ"
+          src="/optimized/home-create-ice-cream.webp"
+          alt="Create your own ice cream at ROMZ"
+          width="1200"
+          height="560"
           className="w-full"
           fetchPriority="high"
         />
@@ -964,21 +1326,56 @@ function IceCreamsPage() {
             <div className="space-y-6">
               {Object.entries(CONFIGURATOR_DATA.flavors).map(([cat, list]) => (
                 <div key={cat}>
-                  <div className="mb-3 inline-flex rounded-full bg-romz-red px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-white">{cat}</div>
-                  <div className="flex flex-wrap gap-2">
-                    {list.map((f) => (
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <div className="inline-flex rounded-full bg-romz-red px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-white">
+                      {cat} flavors
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                    {list.map((flavor, flavorIndex) => {
+                      const active = selectedFlavors.includes(flavor.name)
+                      const shouldLoadImmediately = cat === 'Nuts' && flavorIndex < 4
+
+                      return (
                       <button
-                        key={f}
-                        onClick={() => toggleItem(selectedFlavors, f, 3, setSelectedFlavors)}
-                        className={`rounded-full border px-4 py-2 text-sm md:px-8 md:py-4 md:text-lg font-medium transition-all ${
-                          selectedFlavors.includes(f)
-                            ? 'bg-romz-red border-romz-red text-white shadow-md'
-                            : 'bg-white border-gray-200 text-romz-text-dark hover:border-romz-red/30'
+                        key={flavor.name}
+                        onClick={() => toggleItem(selectedFlavors, flavor.name, 3, setSelectedFlavors)}
+                        aria-pressed={active}
+                        className={`group overflow-hidden rounded-[1.5rem] border bg-white text-left transition-all ${
+                          active
+                            ? 'border-romz-red text-romz-red shadow-[0_14px_32px_rgba(250,1,43,0.16)]'
+                            : 'border-gray-100 text-romz-text-dark shadow-[0_8px_24px_rgba(26,26,26,0.05)] hover:-translate-y-0.5 hover:border-romz-red/30 hover:shadow-[0_14px_32px_rgba(250,1,43,0.09)]'
                         }`}
                       >
-                        {f}
+                        <span
+                          className={`relative block aspect-square w-full overflow-hidden ${
+                            active
+                              ? 'ring-4 ring-inset ring-romz-red'
+                              : ''
+                          }`}
+                        >
+                          <img
+                            src={flavor.image}
+                            alt={`${flavor.name} ice cream flavor`}
+                            width="420"
+                            height="420"
+                            loading={shouldLoadImmediately ? 'eager' : 'lazy'}
+                            decoding="async"
+                            className="size-full object-cover transition duration-500 group-hover:scale-[1.06]"
+                          />
+                          <span className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 to-transparent" />
+                          {active && (
+                            <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-full border-2 border-white bg-romz-red text-xs font-bold text-white shadow-lg">
+                              ✓
+                            </span>
+                          )}
+                        </span>
+                        <span className="block min-h-12 px-3 py-3 text-center font-headline text-sm font-bold leading-tight">
+                          {flavor.name}
+                        </span>
                       </button>
-                    ))}
+                      )
+                    })}
                   </div>
                 </div>
               ))}
@@ -996,6 +1393,7 @@ function IceCreamsPage() {
                 <button
                   key={t}
                   onClick={() => toggleItem(selectedToppings, t, 2, setSelectedToppings)}
+                  aria-pressed={selectedToppings.includes(t)}
                   className={`rounded-full border px-4 py-2 text-sm md:px-8 md:py-4 md:text-lg font-medium transition-all ${
                     selectedToppings.includes(t)
                       ? 'bg-romz-red border-romz-red text-white shadow-md'
@@ -1009,13 +1407,17 @@ function IceCreamsPage() {
           </section>
 
           {/* Action bar */}
-          <div className="sticky bottom-8 z-30 flex flex-col items-center gap-4 rounded-3xl border border-gray-100 bg-white/90 p-6 shadow-2xl backdrop-blur-md">
+          <div className="sticky bottom-24 z-30 flex flex-col items-center gap-4 rounded-3xl border border-gray-100 bg-white/95 p-4 shadow-2xl backdrop-blur-md sm:p-6">
             {errorMsg && (
               <div className="animate-bounce rounded-full bg-romz-red px-4 py-1 text-xs text-white">
                 {errorMsg}
               </div>
             )}
-            <div className="flex w-full max-w-lg items-center gap-4">
+            <div className="flex w-full max-w-lg items-center justify-between gap-3 text-xs text-romz-text-gray">
+              <span>{selectedFlavors.length}/3 flavours</span>
+              <span>{selectedToppings.length}/2 toppings</span>
+            </div>
+            <div className="flex w-full max-w-lg items-center gap-3">
               <button
                 onClick={() => { setSelectedFlavors([]); setSelectedToppings([]) }}
                 className="btn-ghost flex-none border border-gray-100 px-6 py-4"
@@ -1023,7 +1425,7 @@ function IceCreamsPage() {
                 Clear
               </button>
               <button
-                disabled={selectedFlavors.length === 0 && selectedToppings.length === 0}
+                disabled={selectedFlavors.length < 2}
                 onClick={handleAdd}
                 className={`btn-blue flex-1 py-4 text-center transition-all disabled:opacity-40 disabled:grayscale ${isSuccess ? 'scale-105 bg-green-600' : ''}`}
               >
@@ -1036,8 +1438,10 @@ function IceCreamsPage() {
 
       <div className="mx-auto max-w-4xl px-4">
         <img
-          src="/assets/ice cream banner 12.png"
+          src="/optimized/ice-cream-secondary.webp"
           alt="ROMZ Ice Cream"
+          width="1400"
+          height="653"
           className="w-full overflow-hidden rounded-luxeLg border border-gray-200"
           loading="lazy"
         />
@@ -1063,9 +1467,11 @@ function GelatoSundaeCard() {
       className="group relative mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-gray-100 bg-white active:scale-[0.98] transition-transform duration-150"
     >
       <img
-        src="/product cards,prices and names/Mixed Flavors Gelato Sundae-2000.jpeg"
+        src="/optimized/products/product-ice-cream.webp"
         alt="Mix Flavors Gelato Sundae"
-        className="w-full object-cover"
+        width="960"
+        height="720"
+        className="w-full object-contain p-6"
         loading="eager"
       />
       {added && (
@@ -1084,7 +1490,7 @@ function GelatosPage() {
     <PageShell title="Signature Gelatos | ROMZ" description="Ready-to-order pre-made signature gelato creations.">
       <section className="overflow-hidden rounded-luxeLg border border-gray-200">
         <img
-          src="/assets/Gelato Banner 1.png"
+          src="/optimized/legacy-gelato-banner.webp"
           alt="ROMZ Signature Gelatos"
           className="w-full"
           fetchPriority="high"
@@ -1163,7 +1569,7 @@ function GelatosPage() {
 
         <div className="mt-10 overflow-hidden rounded-luxeLg border border-gray-200">
           <img
-            src="/assets/What we are known for Banner 2.png"
+            src="/optimized/legacy-known-for-banner-2.webp"
             alt="ROMZ — What we are known for"
             className="w-full"
             loading="lazy"
@@ -1193,7 +1599,7 @@ function DessertCard({ id, name, priceXaf, images }: { id: string; name: string;
       <img
         src={images[0]}
         alt={name}
-        className="w-full object-cover"
+        className="w-full object-contain p-6"
         loading="lazy"
       />
       {added && (
@@ -1208,10 +1614,13 @@ function DessertCard({ id, name, priceXaf, images }: { id: string; name: string;
 }
 
 const DESSERT_PRODUCTS = [
-  { id: 'ds-2', name: 'Beef Burger', priceXaf: 1000, images: ['/product cards,prices and names/Beef Burger-1000.jpeg'] },
-  { id: 'ds-3', name: 'Chicken Pops & Fries', priceXaf: 3000, images: ['/product cards,prices and names/Chicken Pops & Fries-3000.jpeg'] },
-  { id: 'ds-4', name: 'Medium Size Crispy', priceXaf: 3500, images: ['/product cards,prices and names/Medium Size Crispy-3500.jpeg'] },
-  { id: 'ds-5', name: 'Shawarma Wraps', priceXaf: 1500, images: ['/product cards,prices and names/shawarma wraps-1500.jpeg'] },
+  { id: 'ds-2', name: 'Beef Burger', priceXaf: 1000, images: ['/optimized/products/product-beef-burger.webp'] },
+  { id: 'ds-chicken-burger', name: 'Chicken Burger', priceXaf: 1000, images: ['/optimized/products/product-chicken-burger.webp'] },
+  { id: 'ds-3', name: 'Chicken Pops & Fries', priceXaf: 3000, images: ['/optimized/products/product-chicken-pops-fries.webp'] },
+  { id: 'ds-4', name: 'Medium Size Crispy', priceXaf: 3500, images: ['/optimized/products/product-medium-crispy-chicken.webp'] },
+  { id: 'ds-potato-fries', name: 'Potato Fries', priceXaf: 1000, images: ['/optimized/products/product-potato-fries.webp'] },
+  { id: 'ds-beef-shawarma', name: 'Beef Shawarma Wraps', priceXaf: 1500, images: ['/optimized/products/product-beef-shawarma-wrap.webp'] },
+  { id: 'ds-chicken-shawarma', name: 'Chicken Shawarma Wraps', priceXaf: 1500, images: ['/optimized/products/product-chicken-shawarma-wrap.webp'] },
 ]
 
 function DessertsPage() {
@@ -1219,7 +1628,7 @@ function DessertsPage() {
     <PageShell title="Desserts & Savory | ROMZ" description="Everything from crispy chicken and wraps to combos and snacks.">
       <section className="overflow-hidden rounded-luxeLg border border-gray-200">
         <img
-          src="/assets/desert hero.png"
+          src="/optimized/legacy-dessert-hero.webp"
           alt="ROMZ Desserts & Savory"
           className="w-full"
           fetchPriority="high"
@@ -1264,8 +1673,11 @@ function DessertsPage() {
 }
 
 const SWEETS_PRODUCTS = [
-  { id: 'sw-milkshake', name: 'Milk Shake', priceXaf: 1500, images: ['/product cards,prices and names/Milk Shake 1500.jpeg'] },
-  { id: 'sw-cake', name: 'Cake', priceXaf: 1000, images: ['/product cards,prices and names/Cake-1000.jpeg'] },
+  { id: 'sw-milkshake', name: 'Milk Shake', priceXaf: 1500, images: ['/optimized/products/product-milkshake.webp'] },
+  { id: 'sw-ice-cream', name: 'Ice Cream Cup (2 Scoops)', priceXaf: 1500, images: ['/optimized/products/product-ice-cream.webp'] },
+  { id: 'sw-milky-popcorn', name: 'Milky Popcorn', priceXaf: 500, images: ['/optimized/products/product-milky-popcorn.webp'] },
+  { id: 'sw-slush-drink', name: 'Slush Drink', priceXaf: 1000, images: ['/optimized/products/product-slush-drink.webp'] },
+  { id: 'sw-cake', name: 'Swiss Roll Cake', priceXaf: 1000, images: ['/optimized/products/product-swiss-roll-cake.webp'] },
 ]
 
 function SweetsPage() {
@@ -1405,7 +1817,7 @@ function Experience() {
     >
       <Link to="/quickbites" className="block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
         <img
-          src="/fassests/Shawarma Wraps Banner.png"
+          src="/optimized/legacy-shawarma-wraps-banner.webp"
           alt="ROMZ Experience"
           className="w-full"
           fetchPriority="high"
@@ -1428,7 +1840,7 @@ function Experience() {
       <div className="mx-auto max-w-4xl px-4">
         <Link to="/ice-creams" className="block transition-opacity duration-300 hover:opacity-90">
           <img
-            src="/assets/Home Page Banner 2.png"
+            src="/optimized/legacy-home-page-banner-2.webp"
             alt="ROMZ"
             className="w-full overflow-hidden rounded-luxeLg border border-gray-200"
             loading="lazy"
@@ -1442,8 +1854,8 @@ function Experience() {
 function Contact() {
   return (
     <PageShell
-      title="Contact"
-      description="Location, hours, contact form, and map directions."
+      title="Contact ROMZ | Bamenda Branches & Directions"
+      description="Find ROMZ at S-Bend Mile 3 or Sonac Street in Bamenda. Get directions, call a branch, or order through WhatsApp."
     >
       <LuxeH1>Visit Us</LuxeH1>
       <LuxeH2>We’re always here</LuxeH2>
@@ -1453,7 +1865,15 @@ function Contact() {
 }
 
 function AdminShell() {
-  return <AdminDashboard />
+  return (
+    <>
+      <Helmet>
+        <title>ROMZ Admin</title>
+        <meta name="robots" content="noindex,nofollow" />
+      </Helmet>
+      <AdminDashboard />
+    </>
+  )
 }
 
 function AdminDashboard() {
