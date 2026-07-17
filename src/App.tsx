@@ -18,6 +18,7 @@ const ROMZ_BRANCHES = [
     name: 'S-Bend Mile 3',
     area: 'Mile 3, Nkwen · Bamenda',
     phone: '00237682299735',
+    googleBusinessUrl: 'https://share.google/PQLIMIWZViqbU3kl3',
     lng: 10.1757678,
     lat: 5.9732822,
   },
@@ -25,6 +26,7 @@ const ROMZ_BRANCHES = [
     name: 'Sonac Street',
     area: 'Sonac Street · Bamenda',
     phone: '00237650381612',
+    googleBusinessUrl: 'https://share.google/qVKe3YRqcK56VjmOZ',
     lng: 10.1533575,
     lat: 5.9611921,
   },
@@ -1188,6 +1190,7 @@ const CONFIGURATOR_DATA = {
     Beans: [
       { name: 'Coffee', image: '/optimized/flavors/flavor-coffee-ice-cream.webp' },
       { name: 'Chocolate', image: '/optimized/flavors/flavor-chocolate-ice-cream.webp' },
+      { name: 'Vanilla', image: '/optimized/flavors/flavor-vanilla-ice-cream.jpg' },
     ],
     Assorted: [
       { name: 'Biscoff Cookies', image: '/optimized/flavors/flavor-biscoff-cookies.webp' },
@@ -1674,7 +1677,7 @@ function DessertsPage() {
 
 const SWEETS_PRODUCTS = [
   { id: 'sw-milkshake', name: 'Milk Shake', priceXaf: 1500, images: ['/optimized/products/product-milkshake.webp'] },
-  { id: 'sw-ice-cream', name: 'Ice Cream Cup (2 Scoops)', priceXaf: 1500, images: ['/optimized/products/product-ice-cream.webp'] },
+  { id: 'sw-ice-cream', name: 'Ice Cream Cup (2 Scoops)', priceXaf: 1000, images: ['/optimized/products/product-ice-cream.webp'] },
   { id: 'sw-milky-popcorn', name: 'Milky Popcorn', priceXaf: 500, images: ['/optimized/products/product-milky-popcorn.webp'] },
   { id: 'sw-slush-drink', name: 'Slush Drink', priceXaf: 1000, images: ['/optimized/products/product-slush-drink.webp'] },
   { id: 'sw-cake', name: 'Swiss Roll Cake', priceXaf: 1000, images: ['/optimized/products/product-swiss-roll-cake.webp'] },
@@ -1757,8 +1760,8 @@ function ReviewCard({ id, text }: { id: number; text: string; rotation: number }
 }
 
 const GOOGLE_BRANCHES = [
-  { name: 'ROMZ S-Bend Mile 3', url: 'https://share.google/csvD4x9mkkMk1LoXg' },
-  { name: 'ROMZ Sonac Street', url: 'https://share.google/KXuRNQOyYGfRXWGPo' },
+  { name: 'ROMZ S-Bend Mile 3', url: 'https://share.google/PQLIMIWZViqbU3kl3' },
+  { name: 'ROMZ Sonac Street', url: 'https://share.google/qVKe3YRqcK56VjmOZ' },
 ]
 
 function GoogleReviewDropdown() {
@@ -2423,6 +2426,14 @@ function ContactBlock() {
               Sonac Street Branch
             </button>
             <div className="font-headline font-semibold text-romz-text-dark">Sonac Street, Bamenda</div>
+            <a
+              href={ROMZ_BRANCHES[1].googleBusinessUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex w-fit items-center rounded-full bg-romz-red px-4 py-2 font-headline text-xs font-semibold text-white shadow-sm transition hover:bg-romz-red-dark"
+            >
+              View Sonac on Google
+            </a>
           </div>
 
           <div className="h-px bg-gray-100" />
@@ -2441,6 +2452,14 @@ function ContactBlock() {
               S-Bend Branch
             </button>
             <div className="font-headline font-semibold text-romz-text-dark">S-Bend Mile 3 Nkwen</div>
+            <a
+              href={ROMZ_BRANCHES[0].googleBusinessUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex w-fit items-center rounded-full bg-romz-red px-4 py-2 font-headline text-xs font-semibold text-white shadow-sm transition hover:bg-romz-red-dark"
+            >
+              View S-Bend on Google
+            </a>
           </div>
         </div>
       </div>

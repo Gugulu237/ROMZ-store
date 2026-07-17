@@ -35,7 +35,7 @@ export const FALLBACK_PRODUCTS: CatalogProduct[] = [
     slug: 'ice-cream-two-scoops',
     name: 'Ice Cream Cup (2 Scoops)',
     description: 'A ready-to-enjoy ROMZ ice cream cup with two scoops and toppings.',
-    priceXaf: 1500,
+    priceXaf: 1000,
     imageUrl: '/optimized/products/product-ice-cream.webp',
     categorySlug: 'ice-creams',
     categoryName: 'Ice Creams',

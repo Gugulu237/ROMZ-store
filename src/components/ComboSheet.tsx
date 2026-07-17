@@ -7,7 +7,7 @@ import type { MenuItem } from '../store/cart'
 const FLAVORS: Record<string, string[]> = {
   Nuts: ['Pistachio', 'Almonds', 'Hazelnuts', 'Peanut butter'],
   Fruits: ['Coconut', 'Pineapple', 'Strawberry', 'Caramelized Bananas', 'Mangoes'],
-  Beans: ['Coffee', 'Chocolate'],
+  Beans: ['Coffee', 'Chocolate', 'Vanilla'],
   Assorted: ['Biscoff', 'Dark cookies', 'Cookies and Cream', 'Salted Caramel'],
 }
 
