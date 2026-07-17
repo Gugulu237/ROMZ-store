@@ -2,7 +2,7 @@ export function buildWhatsAppLink({
   phoneE164,
   message,
 }: {
-  /** WhatsApp target in E.164 digits, e.g. "2376XXXXXXXX" (no +, no spaces) */
+  /** WhatsApp target digits for wa.me, e.g. "002376XXXXXXXX" or "2376XXXXXXXX" (no +, no spaces) */
   phoneE164: string
   message: string
 }) {
@@ -10,4 +10,3 @@ export function buildWhatsAppLink({
   const params = new URLSearchParams({ text: message })
   return `${base}?${params.toString()}`
 }
-

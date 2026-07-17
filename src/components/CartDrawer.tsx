@@ -6,9 +6,14 @@ import { useCart, formatXaf, cartTotalXaf } from '../store/cart'
 import { buildWhatsAppLink } from '../lib/whatsapp'
 
 const BRANCHES = [
-  { name: 'S-Bend Mile 3', phone: '237650381612' },
-  { name: 'Sonac Street', phone: '237682299735' },
+  { name: 'S-Bend Mile 3', phone: '00237682299735' },
+  { name: 'Sonac Street', phone: '00237650381612' },
 ]
+
+const LEGACY_BRANCH_PHONE_MAP: Record<string, string> = {
+  '237650381612': '00237682299735',
+  '237682299735': '00237650381612',
+}
 
 export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const lines = useCart((s) => s.lines)
@@ -26,7 +31,8 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
 
-  const preselectedBranch = BRANCHES.find((b) => b.phone === storedBranchPhone) ?? null
+  const normalizedStoredBranchPhone = LEGACY_BRANCH_PHONE_MAP[storedBranchPhone] ?? storedBranchPhone
+  const preselectedBranch = BRANCHES.find((b) => b.phone === normalizedStoredBranchPhone) ?? null
   const [payment, setPayment] = useState('Cash on Delivery')
   const [specialRequest, setSpecialRequest] = useState('')
   const [branchPickerOpen, setBranchPickerOpen] = useState(false)

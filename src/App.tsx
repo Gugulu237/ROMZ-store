@@ -17,14 +17,14 @@ const ROMZ_BRANCHES = [
   {
     name: 'S-Bend Mile 3',
     area: 'Mile 3, Nkwen · Bamenda',
-    phone: '237650381612',
+    phone: '00237682299735',
     lng: 10.1757678,
     lat: 5.9732822,
   },
   {
     name: 'Sonac Street',
     area: 'Sonac Street · Bamenda',
-    phone: '237682299735',
+    phone: '00237650381612',
     lng: 10.1533575,
     lat: 5.9611921,
   },
@@ -331,7 +331,7 @@ function Home() {
       addressRegion: 'North West',
       addressCountry: 'CM',
     },
-    telephone: ['+237650381612', '+237682299735'],
+    telephone: ['+237682299735', '+237650381612'],
     sameAs: [
       'https://www.instagram.com/romz_icp',
       'https://www.facebook.com/people/Romz-icecream-paradise/100027584606468/',
