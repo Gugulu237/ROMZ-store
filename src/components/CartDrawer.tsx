@@ -6,13 +6,13 @@ import { useCart, formatXaf, cartTotalXaf } from '../store/cart'
 import { buildWhatsAppLink } from '../lib/whatsapp'
 
 const BRANCHES = [
-  { name: 'S-Bend Mile 3', phone: '00237682299735' },
-  { name: 'Sonac Street', phone: '00237650381612' },
+  { name: 'S-Bend Mile 3', phone: '237682299735' },
+  { name: 'Sonac Street', phone: '237650381612' },
 ]
 
 const LEGACY_BRANCH_PHONE_MAP: Record<string, string> = {
-  '237650381612': '00237682299735',
-  '237682299735': '00237650381612',
+  '00237682299735': '237682299735',
+  '00237650381612': '237650381612',
 }
 
 export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {

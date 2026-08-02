@@ -17,7 +17,7 @@ const ROMZ_BRANCHES = [
   {
     name: 'S-Bend Mile 3',
     area: 'Mile 3, Nkwen · Bamenda',
-    phone: '00237682299735',
+    phone: '237682299735',
     googleBusinessUrl: 'https://share.google/PQLIMIWZViqbU3kl3',
     lng: 10.1757678,
     lat: 5.9732822,
@@ -25,7 +25,7 @@ const ROMZ_BRANCHES = [
   {
     name: 'Sonac Street',
     area: 'Sonac Street · Bamenda',
-    phone: '00237650381612',
+    phone: '237650381612',
     googleBusinessUrl: 'https://share.google/qVKe3YRqcK56VjmOZ',
     lng: 10.1533575,
     lat: 5.9611921,

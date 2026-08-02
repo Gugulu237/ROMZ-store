@@ -1,8 +1,8 @@
 import { motion, AnimatePresence } from 'framer-motion'
-import { LucideInstagram, Facebook, Menu, X, ShoppingBag } from 'lucide-react'
+import { LucideInstagram, Facebook, Menu, X, ShoppingBag, IceCreamBowl, IceCreamCone, Phone } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { formatXaf, cartTotalXaf, useCart } from '../store/cart'
+import { useCart } from '../store/cart'
 import { useMemo } from 'react'
 import { CartDrawer } from './CartDrawer'
 
@@ -47,7 +47,6 @@ export function SiteChrome({
   const [open, setOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const lines = useCart((s) => s.lines)
-  const total = useMemo(() => cartTotalXaf(lines), [lines])
   const itemCount = useMemo(() => lines.reduce((s, l) => s + (l.qty || 0), 0), [lines])
 
   useEffect(() => {
@@ -185,7 +184,6 @@ export function SiteChrome({
 
       <StickyCta
         activePath={pathname}
-        cartTotal={total}
         itemCount={itemCount}
         onCartOpen={() => setCartOpen(true)}
       />
@@ -284,53 +282,77 @@ function SiteFooter({ brandName }: { brandName: string }) {
 /* ── Sticky CTA ── */
 function StickyCta({
   activePath,
-  cartTotal,
   itemCount,
   onCartOpen,
 }: {
   activePath: string
-  cartTotal: number
   itemCount: number
   onCartOpen: () => void
 }) {
+  const quickNav = [
+    { to: '/', label: 'Home', brandIcon: '/favicon.png', active: activePath === '/' },
+    { to: '/menu', label: 'Menu', icon: IceCreamBowl, active: activePath === '/menu' },
+    { to: '/ice-creams', label: 'Build', icon: IceCreamCone, active: activePath === '/ice-creams' },
+    { to: '/contact', label: 'Contact', icon: Phone, active: activePath === '/contact' },
+  ] as const
+
   return (
     <motion.div
       initial={{ y: 24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] }}
-      className="fixed bottom-4 left-0 right-0 z-40 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8"
+      className="fixed bottom-3 left-0 right-0 z-40 mx-auto w-full max-w-6xl px-3 sm:bottom-4 sm:px-6 lg:px-8"
     >
-      <div className="card flex items-center justify-between gap-3 overflow-hidden rounded-full px-3 py-3">
-        <div className="grid flex-1 grid-cols-3 gap-2">
+      <div className="card overflow-hidden rounded-[2rem] border border-gray-200/80 bg-white/95 px-2 py-2 shadow-[0_18px_55px_rgba(26,26,26,0.14)] backdrop-blur-xl sm:px-3">
+        <nav className="grid grid-cols-5 items-center gap-1" aria-label="Quick bottom navigation">
+          {quickNav.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              aria-label={item.label}
+              className={[
+                'group flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 py-2 font-headline text-[10px] font-semibold leading-none transition-all sm:text-[11px]',
+                item.active
+                  ? 'bg-romz-red text-white shadow-sm'
+                  : 'text-romz-text-dark/55 hover:bg-romz-red/5 hover:text-romz-red',
+              ].join(' ')}
+            >
+              {'brandIcon' in item ? (
+                <span
+                  className={[
+                    'grid size-[22px] place-items-center rounded-full bg-white p-0.5 shadow-sm ring-1 transition-all',
+                    item.active ? 'ring-white/80' : 'ring-romz-red/10 group-hover:ring-romz-red/30',
+                  ].join(' ')}
+                  aria-hidden="true"
+                >
+                  <img
+                    src={item.brandIcon}
+                    alt=""
+                    className="size-full rounded-full object-contain"
+                  />
+                </span>
+              ) : (
+                <item.icon size={18} strokeWidth={2.4} />
+              )}
+              <span className="truncate">{item.label}</span>
+            </Link>
+          ))}
+
           <button
             onClick={onCartOpen}
-            className={`relative px-3 py-2 text-xs ${itemCount > 0 ? 'btn-blue' : 'btn-outline-blue'}`}
+            aria-label="Open order cart"
+            className={[
+              'group relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 py-2 font-headline text-[10px] font-semibold leading-none transition-all sm:text-[11px]',
+              itemCount > 0
+                ? 'bg-romz-red text-white shadow-sm'
+                : 'text-romz-text-dark/55 hover:bg-romz-red/5 hover:text-romz-red',
+            ].join(' ')}
           >
+            <ShoppingBag size={18} strokeWidth={2.4} />
             Order
             {itemCount > 0 && <CartBadge count={itemCount} />}
           </button>
-          <Link
-            className={`px-3 py-2 text-xs ${activePath === '/menu' ? 'btn-blue' : 'btn-ghost'}`}
-            to="/menu"
-          >
-            Menu
-          </Link>
-          <Link
-            className={`px-3 py-2 text-xs ${activePath === '/contact' ? 'btn-blue' : 'btn-ghost'}`}
-            to="/contact"
-          >
-            Call
-          </Link>
-        </div>
-
-        <div className="hidden pr-3 text-right sm:block">
-          <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-romz-text-dark/55">
-            Cart total
-          </div>
-          <div className="font-headline text-sm font-semibold text-romz-text-dark">
-            {formatXaf(cartTotal)}
-          </div>
-        </div>
+        </nav>
       </div>
     </motion.div>
   )

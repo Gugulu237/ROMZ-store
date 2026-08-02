@@ -2,7 +2,7 @@ export function buildWhatsAppLink({
   phoneE164,
   message,
 }: {
-  /** WhatsApp target digits for wa.me, e.g. "002376XXXXXXXX" or "2376XXXXXXXX" (no +, no spaces) */
+  /** WhatsApp target digits for wa.me, e.g. "2376XXXXXXXX" (no +, no spaces, no leading 00) */
   phoneE164: string
   message: string
 }) {
