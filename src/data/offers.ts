@@ -1,6 +1,8 @@
 export const PARTY_OFFERS = [
   {
     slug: 'world-cup-package',
+    foodPhoto: '/optimized/products/product-milky-popcorn.webp',
+    foodPhotoAlt: 'Milky popcorn included in the World Cup Package',
     title: 'World Cup Package',
     shortDescription: 'A match-day dessert deal with milky popcorn, milkshakes and ice cream for sharing.',
     image: '/optimized/promo-world-cup-package-corrected.webp',
@@ -14,6 +16,8 @@ export const PARTY_OFFERS = [
   },
   {
     slug: 'crispy-feast-pack',
+    foodPhoto: '/optimized/products/product-medium-crispy-chicken.webp',
+    foodPhotoAlt: 'Crispy chicken included in the Crispy Feast Pack',
     title: 'Crispy Feast Pack',
     shortDescription: 'A crispy chicken, fries and milkshake pack built for a hungry group.',
     image: '/optimized/promo-crispy-feast-pack-corrected.webp',
@@ -27,6 +31,8 @@ export const PARTY_OFFERS = [
   },
   {
     slug: 'friends-combo',
+    foodPhoto: '/optimized/products/product-beef-burger.webp',
+    foodPhotoAlt: 'Burger included in the Friends Combo',
     title: 'Friends Combo',
     shortDescription: 'An easy shareable combo for two friends craving burgers, fries, shakes and ice cream.',
     image: '/optimized/promo-friends-combo-corrected.webp',
@@ -40,6 +46,8 @@ export const PARTY_OFFERS = [
   },
   {
     slug: 'shawarma-party-pack',
+    foodPhoto: '/optimized/products/product-beef-shawarma-wrap.webp',
+    foodPhotoAlt: 'Beef shawarma included in the Shawarma Party Pack',
     title: 'Shawarma Party Pack',
     shortDescription: 'Beef shawarma and milkshakes for a quick, satisfying party order.',
     image: '/optimized/promo-shawarma-party-pack-corrected.webp',
@@ -53,6 +61,8 @@ export const PARTY_OFFERS = [
   },
   {
     slug: 'sweet-together-pack',
+    foodPhoto: '/optimized/products/product-swiss-roll-cake.webp',
+    foodPhotoAlt: 'Swiss roll cake included in the Sweet Together Pack',
     title: 'Sweet Together Pack',
     shortDescription: 'A dessert-first pack for sharing swiss rolls and creamy ice cream.',
     image: '/optimized/promo-sweet-together-pack-corrected.webp',
@@ -66,6 +76,8 @@ export const PARTY_OFFERS = [
   },
   {
     slug: 'family-pack',
+    foodPhoto: '/optimized/products/product-potato-fries.webp',
+    foodPhotoAlt: 'Fries included in the Family Pack',
     title: 'Family Pack',
     shortDescription: 'A family-sized mix of burgers, crispy chicken, fries and milkshakes.',
     image: '/optimized/promo-family-pack-corrected.webp',
@@ -79,6 +91,8 @@ export const PARTY_OFFERS = [
   },
   {
     slug: 'ultimate-romz-party-pack',
+    foodPhoto: '/optimized/products/product-milkshake.webp',
+    foodPhotoAlt: 'Milkshake included in the Ultimate ROMZ Party Pack',
     title: 'Ultimate ROMZ Party Pack',
     shortDescription: 'The full ROMZ party spread with burgers, shawarma, crispy chicken, fries, shakes and ice cream.',
     image: '/optimized/promo-ultimate-romz-party-pack-corrected.webp',

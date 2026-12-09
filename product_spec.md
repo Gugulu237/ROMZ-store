@@ -118,7 +118,7 @@ Every public page is wrapped in `<PageShell>` → `<SiteChrome>`:
 | Field/Method | Type | Description |
 |---|---|---|
 | `authed` | `boolean` | Whether the owner is logged in |
-| `login(passcode)` | method | Checks passcode against hardcoded `"2023"` |
+| `login(passcode)` | method | Verifies the device passcode and starts an in-memory staff session |
 | `logout()` | method | Clears auth state |
 | `menu` | `AdminMenuItem[]` | Menu items with `id`, `name`, `priceXaf`, `enabled`, `tag` |
 | `setMenuItem(id, patch)` | method | Partial update to a menu item |
@@ -401,12 +401,12 @@ Each item card has:
 
 ### 4.10 Admin Dashboard (`/admin`)
 
-**Access:** Passcode-gated. Login form requires entering `2023` (hardcoded demo value).
+**Access.** Staff choose a passcode on first use of the local workspace. Subsequent sessions require that device passcode.
 
 **Login Panel:**
 - Single "Passcode" field (password input)
 - "Sign in" button
-- Hint text: "Passcode hint (dev): 2023"
+- First use offers passcode setup for the current device.
 - Error display on invalid passcode
 
 **After Login — Tabbed Dashboard:**
@@ -531,7 +531,7 @@ npm run preview
 |---|---|---|
 | Phone number | `+237 6XX XXX XXX` | Needs real number |
 | WhatsApp target | `2376XXXXXXXX` | Needs real E164 number |
-| Admin auth | Hardcoded passcode `"2023"` | Replace with real auth/backend |
+| Admin auth | Device-local passcode and in-memory staff session | Shared staff access requires server authentication |
 | Analytics dashboard | 6 placeholder cards | No data or charts yet |
 | Rewards tracking | Front-end only signup | No backend points ledger |
 | Cart persistence | In-memory only (Zustand, no `persist`) | Lost on page refresh |

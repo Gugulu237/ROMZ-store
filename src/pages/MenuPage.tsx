@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
-import { ArrowRight, Check, Plus, Search } from 'lucide-react'
+import { Check, ChevronRight, Plus, Search, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CATEGORY_ORDER, type CatalogCategorySlug, type CatalogProduct } from '../data/catalog'
 import { useCatalog } from '../hooks/useCatalog'
-import { SiteChrome } from '../components/SiteChrome'
 import './MenuPage.css'
 import { formatXaf, useCart } from '../store/cart'
 
@@ -27,16 +26,28 @@ const categoryPaths: Record<MenuCategory, string> = {
   desserts: '/desserts',
 }
 
+const browseLinks = [
+  { label: categories.gelatos, to: categoryPaths.gelatos },
+  { label: categories['quick-bites'], to: categoryPaths['quick-bites'] },
+  { label: categories.desserts, to: categoryPaths.desserts },
+  { label: 'Combo packs', to: '/offers' },
+  { label: 'Experience', to: '/experience' },
+  { label: 'Find us', to: '/contact' },
+]
+
 const categoryDetails = {
   gelatos: {
+    section: 'Gelato',
     title: 'Signature Gelatos | ROMZ Bamenda',
     description: 'Choose a ready-made ROMZ gelato sundae, with mixed scoops and toppings.',
   },
   'quick-bites': {
+    section: 'Savoury',
     title: 'Quick Bites, Burgers & Wraps | ROMZ Bamenda',
     description: 'Order burgers, crispy chicken, fries and shawarma wraps from ROMZ.',
   },
   desserts: {
+    section: 'Sweet & cold',
     title: 'Desserts & Drinks | ROMZ Bamenda',
     description: 'Find milkshakes, ice cream cups, popcorn, fruit slush and Swiss roll cake.',
   },
@@ -59,9 +70,10 @@ const categoryCartIds: Record<string, string> = {
   'swiss-roll-cake': 'sw-cake',
 }
 
-function ProductCard({ product, priority, cartId = product.id }: {
+function ProductRow({ product, priority, showDescription, cartId = product.id }: {
   product: CatalogProduct
   priority: boolean
+  showDescription: boolean
   cartId?: string
 }) {
   const add = useCart((state) => state.add)
@@ -79,35 +91,25 @@ function ProductCard({ product, priority, cartId = product.id }: {
 
   return (
     <article className="romz-menu-card">
-      <div className="romz-menu-photo">
-        <img
-          src={product.imageUrl}
-          alt=""
-          width={520}
-          height={390}
-          loading={priority ? 'eager' : 'lazy'}
-          decoding="async"
-        />
-      </div>
+      <img
+        src={product.imageUrl} alt="" width={64} height={64} className="romz-menu-photo"
+        loading={priority ? 'eager' : 'lazy'} decoding="async"
+      />
       <div className="romz-menu-card-body">
-        {product.badge && <span className="romz-menu-badge">{product.badge}</span>}
-        <h2 className="font-headline">{product.name}</h2>
-        <p className="romz-menu-description">{product.description}</p>
-        <div className="romz-menu-card-order">
-          <p className="romz-menu-price">{product.customisable && <span>From </span>}{formatXaf(product.priceXaf)}</p>
-          {product.customisable ? (
-            <Link to="/ice-creams" className="romz-menu-action" aria-label={`Customise ${product.name}`}>
-              Customise <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          ) : (
-            <button type="button" className="romz-menu-action" onClick={addToCart} aria-label={`Add ${product.name} to order`}>
-              {added ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-              {added ? 'Added' : 'Add'}
-            </button>
-          )}
-        </div>
-        <span className="sr-only" role="status">{added ? `${product.name} added to order` : ''}</span>
+        <h2>{product.name}</h2>
+        <p className="romz-menu-price">{product.customisable && 'From '}{formatXaf(product.priceXaf)}</p>
+        {showDescription && product.description && <p className="romz-menu-description">{product.description}</p>}
       </div>
+      {product.customisable ? (
+        <Link to="/ice-creams" className="romz-menu-action" aria-label={`Customise ${product.name}`}>
+          <ChevronRight aria-hidden="true" size={20} />
+        </Link>
+      ) : (
+        <button type="button" className="romz-menu-action" onClick={addToCart} aria-label={`Add ${product.name} to order`}>
+          {added ? <Check size={20} aria-hidden="true" /> : <Plus size={20} aria-hidden="true" />}
+        </button>
+      )}
+      <span className="sr-only" role="status">{added ? `${product.name} added to order` : ''}</span>
     </article>
   )
 }
@@ -118,6 +120,21 @@ export function MenuPage({ page }: { page?: CategoryPage }) {
   const selected = params.get('category')
   const category = page ?? CATEGORY_ORDER.find((slug) => slug === selected) ?? 'all'
   const [query, setQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(Boolean(selected))
+  const searchInput = useRef<HTMLInputElement>(null)
+  const searchButton = useRef<HTMLButtonElement>(null)
+  const browseMenu = !page && !searchOpen && category === 'all'
+
+  function toggleSearch() {
+    if (searchOpen) {
+      setQuery('')
+      searchButton.current?.focus()
+    } else {
+      requestAnimationFrame(() => searchInput.current?.focus())
+    }
+    setSearchOpen(!searchOpen)
+  }
+
 
   function chooseCategory(next: MenuCategory) {
     setParams((previous) => {
@@ -130,12 +147,17 @@ export function MenuPage({ page }: { page?: CategoryPage }) {
 
   const visibleProducts = useMemo(() => {
     const term = query.trim().toLowerCase()
-    return products.filter((product) =>
-      (category === 'all' || product.categorySlug === category ||
+    const shownCategory = browseMenu ? 'ice-creams' : category
+    const filtered = products.filter((product) =>
+      (shownCategory === 'all' || product.categorySlug === shownCategory ||
         (page === 'desserts' && product.slug === 'ice-cream-two-scoops')) &&
       `${product.name} ${product.description} ${product.categoryName}`.toLowerCase().includes(term),
     )
-  }, [category, page, products, query])
+    if (page === 'desserts') {
+      filtered.sort((a, b) => Number(a.slug === 'ice-cream-two-scoops') - Number(b.slug === 'ice-cream-two-scoops'))
+    }
+    return filtered
+  }, [browseMenu, category, page, products, query])
 
   const siteOrigin = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, '')
   const canonicalUrl = siteOrigin + (page ? categoryPaths[page] : '/menu')
@@ -154,7 +176,7 @@ export function MenuPage({ page }: { page?: CategoryPage }) {
   }
 
   return (
-    <SiteChrome brandName="ROMZ">
+    <>
       <Helmet>
         <title>{pageTitle}</title>
         <meta name="description" content={description} />
@@ -167,73 +189,78 @@ export function MenuPage({ page }: { page?: CategoryPage }) {
       </Helmet>
 
       <div className="romz-menu">
-        <div className="romz-menu-heading">
+        <div className={page === 'desserts' ? 'romz-menu-heading romz-menu-heading-long' : 'romz-menu-heading'}>
           <div>
-            <h1 className="font-headline">{page ? categories[page] : 'Our menu'}</h1>
-            {page && <p className="mt-2 max-w-lg text-sm text-romz-text-gray sm:text-base">{description}</p>}
+            <p className="romz-menu-tag">Scoops{page && ` · ${categoryDetails[page].section}`}</p>
+            <h1 className="font-headline">{page ? categories[page] : 'Menu'}</h1>
           </div>
-          <label className="romz-menu-search">
-            <Search size={18} aria-hidden="true" />
-            <span className="sr-only">Search the ROMZ menu</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search the menu"
-            />
-          </label>
+          <button type="button" className="romz-menu-search-toggle" aria-controls="menu-search" aria-expanded={searchOpen}
+            aria-label={searchOpen ? 'Close menu search' : 'Search and filter menu'} ref={searchButton}
+            onClick={toggleSearch}>
+            {searchOpen ? <X size={19} aria-hidden="true" /> : <Search size={19} aria-hidden="true" />}
+          </button>
         </div>
 
-        {page ? (
-          <nav className="romz-menu-categories" aria-label="Menu categories">
-            {(['all', ...CATEGORY_ORDER] as const).map((slug) => (
-              <Link key={slug} to={categoryPaths[slug]} aria-current={category === slug ? 'page' : undefined}>
-                {categories[slug]}
-              </Link>
-            ))}
-          </nav>
-        ) : <div className="romz-menu-categories" role="group" aria-label="Filter by category">
-          {(['all', ...CATEGORY_ORDER] as const).map((slug) => (
-            <button key={slug} type="button" aria-pressed={category === slug} onClick={() => chooseCategory(slug)}>
-              {categories[slug]}
-            </button>
-          ))}
-        </div>}
-
-        <div className="romz-menu-results">
-          <p role="status">
-            {loading ? 'Updating menu…' : `${visibleProducts.length} item${visibleProducts.length === 1 ? '' : 's'}`}
-          </p>
-          <Link to="/offers">Combo offers <ArrowRight size={16} aria-hidden="true" /></Link>
-        </div>
-        {error && (
-          <p className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
-            Showing the saved ROMZ menu while live updates are unavailable.
-          </p>
+        {searchOpen && (
+          <section id="menu-search" className="romz-menu-tools" aria-label="Search and filter menu">
+            <label className="romz-menu-search">
+              <Search size={18} aria-hidden="true" />
+              <span className="sr-only">Search the ROMZ menu</span>
+              <input ref={searchInput} type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => { if (event.key === 'Escape') toggleSearch() }} placeholder="Search the menu" />
+            </label>
+            {page ? (
+              <nav className="romz-menu-categories" aria-label="Menu categories">
+                {(['all', ...CATEGORY_ORDER] as const).map((slug) => (
+                  <Link key={slug} to={categoryPaths[slug]} aria-current={category === slug ? 'page' : undefined}>
+                    {categories[slug]}
+                  </Link>
+                ))}
+              </nav>
+            ) : (
+              <div className="romz-menu-categories" role="group" aria-label="Filter by category">
+                {(['all', ...CATEGORY_ORDER] as const).map((slug) => (
+                  <button key={slug} type="button" aria-pressed={category === slug} onClick={() => chooseCategory(slug)}>
+                    {categories[slug]}
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className="romz-menu-count" role="status">
+              {loading ? 'Updating menu…' : `${visibleProducts.length} item${visibleProducts.length === 1 ? '' : 's'}`}
+            </p>
+          </section>
         )}
 
-        {visibleProducts.length > 0 ? (
-          <div
-            id={page === 'quick-bites' ? 'food-combos' : undefined}
-            className={page && visibleProducts.length === 1 ? 'romz-menu-single' : 'romz-menu-grid'}
-          >
+        {error && <p className="romz-menu-error" role="status">Showing the saved ROMZ menu while live updates are unavailable.</p>}
+        {visibleProducts.length ? (
+          <div className="romz-menu-list" id={page === 'quick-bites' ? 'food-combos' : undefined}>
             {visibleProducts.map((product, index) => (
-              <ProductCard key={product.id} product={product} priority={index < 3}
-                cartId={page ? categoryCartIds[product.slug] : undefined} />
+              <ProductRow key={product.id} product={product} priority={index < 3}
+                showDescription={searchOpen} cartId={page ? categoryCartIds[product.slug] : undefined} />
             ))}
           </div>
         ) : (
           <section className="romz-menu-empty">
-            <h2 className="font-headline text-2xl font-bold">No items found</h2>
+            <h2 className="font-headline">No items found</h2>
             <p>Try another search or category.</p>
-            {page && !query ? <Link className="romz-menu-action" to="/menu">Browse full menu</Link> : (
-              <button type="button" className="romz-menu-action" onClick={() => { setQuery(''); if (!page) chooseCategory('all') }}>
+            {page && !query ? <Link to="/menu">Browse full menu</Link> : (
+              <button type="button" onClick={() => { setQuery(''); chooseCategory('all'); setSearchOpen(true) }}>
                 Reset filters
               </button>
             )}
           </section>
         )}
+
+        {!page && (
+          <nav className="romz-menu-browse" aria-labelledby="menu-browse-title">
+            <h2 id="menu-browse-title" className="romz-menu-tag">Browse</h2>
+            {browseLinks.map(({ label, to }) => (
+              <Link key={to} to={to}>{label}<ChevronRight size={17} aria-hidden="true" /></Link>
+            ))}
+          </nav>
+        )}
       </div>
-    </SiteChrome>
+    </>
   )
 }

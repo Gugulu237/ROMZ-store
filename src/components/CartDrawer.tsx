@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, MapPin, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { cartTotalXaf, formatXaf, useCart } from '../store/cart'
+import { useEffect, useRef, useState } from 'react'
+import { Helmet } from 'react-helmet-async'
+import { Link, Navigate } from 'react-router-dom'
+import { MessageCircle, Minus, Plus } from 'lucide-react'
 import { FALLBACK_PRODUCTS } from '../data/catalog'
+import { cartTotalXaf, formatXaf, useCart } from '../store/cart'
 import './CartDrawer.css'
 
 const BRANCHES = [
@@ -10,55 +11,120 @@ const BRANCHES = [
   { name: 'Sonac Street', phone: '237650381612' },
 ]
 
-export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { lines, add, dec, remove, clear, orderMode, setOrderMode, prefilledAddress, setPrefilledAddress,
-    selectedBranchPhone, setSelectedBranchPhone, note, setNote } = useCart()
-  const [checkout, setCheckout] = useState(false)
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [payment, setPayment] = useState('')
-  const dialog = useRef<HTMLDialogElement>(null)
-  const heading = useRef<HTMLHeadingElement>(null)
-  const scrollArea = useRef<HTMLDivElement>(null)
-  const formId = useId()
-  const titleId = useId()
-  const total = cartTotalXaf(lines)
+type Mode = 'venue' | 'delivery'
+type ContactDraft = { name: string; phone: string; mobileMoney: boolean }
+
+// Keep contact fields while the customer visits the branch selector in this app session.
+let contactDraft: ContactDraft = { name: '', phone: '', mobileMoney: false }
+
+function OrderBar({ amount, children }: { amount: string; children: React.ReactNode }) {
+  return (
+    <div className="order-action-bar">
+      <div className="order-action-inner"><strong>{amount}</strong>{children}</div>
+    </div>
+  )
+}
+
+export function OrderPage() {
+  const { lines, add, dec, orderMode, setOrderMode } = useCart()
   const count = lines.reduce((sum, line) => sum + line.qty, 0)
-  const enteringDetails = checkout && count > 0
-  const branch = BRANCHES.find((entry) => entry.phone === selectedBranchPhone.replace(/^00/, ''))
-  const paymentMethod = payment || (orderMode === 'delivery' ? 'Cash on Delivery' : 'Pay at Venue')
+  const subtotal = formatXaf(cartTotalXaf(lines))
+  const checkoutPath = orderMode === 'delivery' ? '/checkout/delivery' : '/checkout/pickup'
+
+  return (
+    <section className="order-page" aria-labelledby="order-heading">
+      <Helmet><title>Your order | ROMZ</title></Helmet>
+      {!count ? (
+        <>
+          <div className="order-empty">
+            <svg width="88" height="88" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+              <path d="M14 22 L24 44 L34 22 Z" />
+            </svg>
+            <p className="order-tag">Your order</p>
+            <h1 id="order-heading" className="order-display font-headline">Nothing in your order yet</h1>
+            <p className="order-empty-copy">Add a scoop, a pack or a bite from the menu. Your cone fills as you go.</p>
+          </div>
+          <OrderBar amount={subtotal}><Link to="/menu" className="order-btn">Browse menu</Link></OrderBar>
+        </>
+      ) : (
+        <>
+          <p className="order-tag">{count} {count === 1 ? 'item' : 'items'}</p>
+          <h1 id="order-heading" className="order-display font-headline">Your order</h1>
+          <ul className="order-lines">
+            {lines.map(({ item, qty, metadata }) => {
+              const title = metadata?.server || item.name
+              const extras = [...(metadata?.flavors ?? []), ...(metadata?.toppings ?? [])]
+              const fallback = FALLBACK_PRODUCTS.find((product) => product.id === (metadata ? 'custom-ice-cream' : item.id))
+              const image = item.imageUrl || fallback?.imageUrl || '/optimized/product-placeholder.webp'
+              return (
+                <li key={item.id}>
+                  <img src={image} alt="" width="64" height="64" />
+                  <div className="order-item">
+                    <h2>{title}</h2>
+                    {extras.length > 0 && <p>{extras.join(' · ')}</p>}
+                    <strong>{formatXaf(item.priceXaf)}</strong>
+                  </div>
+                  <div className="order-stepper">
+                    <button type="button" aria-label={`Decrease quantity of ${title}`} onClick={() => dec(item.id)}><Minus size={17} /></button>
+                    <span aria-label={`Quantity ${qty}`}>{qty}</span>
+                    <button type="button" aria-label={`Increase quantity of ${title}`} onClick={() => add(item)}><Plus size={17} /></button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          <div className="order-subtotal"><span>Subtotal</span><strong>{subtotal}</strong></div>
+          <nav className="order-fulfilment" aria-label="Choose order type">
+            <Link to="/checkout/pickup" className="order-btn order-primary" onClick={() => setOrderMode('venue')}>Pick up at a branch</Link>
+            <Link to="/checkout/delivery" className="order-btn order-outline" onClick={() => setOrderMode('delivery')}>Deliver to me instead</Link>
+          </nav>
+          <OrderBar amount={`Subtotal · ${subtotal}`}><Link to={checkoutPath} className="order-btn">Checkout</Link></OrderBar>
+        </>
+      )}
+    </section>
+  )
+}
+
+export function CheckoutPage({ mode }: { mode: Mode }) {
+  const { lines, setOrderMode, selectedBranchPhone, deliveryDetails, setDeliveryDetails, prefilledAddress, note, setNote } = useCart()
+  const [contact, setContact] = useState(() => contactDraft)
+  const form = useRef<HTMLFormElement>(null)
+  const delivery = mode === 'delivery'
+  const title = delivery ? 'Delivery checkout' : 'Pickup checkout'
+  const branch = BRANCHES.find(({ phone }) => phone === selectedBranchPhone.replace(/^00/, '')) || BRANCHES[0]
+  const details = deliveryDetails || { quarter: '', street: prefilledAddress, landmark: '' }
+  const street = [details.street, details.landmark].filter(Boolean).join(', ')
+  const payments = [delivery ? 'Cash on Delivery' : 'Pay at Venue', 'Mobile Money']
+  const payment = contact.mobileMoney ? payments[1] : payments[0]
+  const subtotal = formatXaf(cartTotalXaf(lines))
+  const hasLines = lines.length > 0
+
+  useEffect(() => { if (hasLines) setOrderMode(mode) }, [hasLines, mode, setOrderMode])
 
   useEffect(() => {
-    const panel = dialog.current
-    if (!open || !panel) return
-    const overflow = document.body.style.overflow
-    panel.showModal()
-    document.body.style.overflow = 'hidden'
-    return () => {
-      panel.close()
-      document.body.style.overflow = overflow
-    }
-  }, [open])
+    const checkout = form.current
+    if (!checkout) return
+    // WhatsApp accepts the order text. The radio group is only for local payment selection.
+    const keepOrderText = (event: FormDataEvent) => event.formData.delete('payment')
+    checkout.addEventListener('formdata', keepOrderText)
+    return () => checkout.removeEventListener('formdata', keepOrderText)
+  }, [hasLines])
 
-  useEffect(() => {
-    if (!open) return
-    scrollArea.current?.scrollTo(0, 0)
-    heading.current?.focus({ preventScroll: true })
-  }, [open, enteringDetails])
-
-  function close() {
-    setCheckout(false)
-    onClose()
+  function updateContact(change: Partial<ContactDraft>) {
+    contactDraft = { ...contact, ...change }
+    setContact(contactDraft)
   }
+
+  if (!hasLines) return <Navigate to="/order" replace />
 
   const message = [
     '*NEW ORDER — ROMZ*',
     '',
-    `Name: ${name.trim()}`,
-    `Phone: ${phone.trim()}`,
-    `Branch: ${branch?.name ?? ''}`,
-    orderMode === 'delivery' ? `Delivery to: ${prefilledAddress.trim()}` : 'Branch pickup',
-    `Payment: ${paymentMethod}`,
+    `Name: ${contact.name.trim()}`,
+    `Phone: ${contact.phone.trim()}`,
+    delivery ? `Delivery from: ${branch.name}` : `Pickup at: ${branch.name}`,
+    ...(delivery ? [`Quarter: ${details.quarter.trim()}`, `Delivery address: ${street.trim()}`] : []),
+    `Payment: ${payment}`,
     '',
     '*Items ordered*',
     ...lines.map(({ item, qty, metadata }) => [
@@ -67,125 +133,67 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
       metadata?.toppings?.length ? `  Toppings: ${metadata.toppings.join(', ')}` : '',
     ].filter(Boolean).join('\n')),
     '',
-    `*Total: ${formatXaf(total)}*`,
-    ...(note.trim() ? [`Special request: ${note.trim()}`] : []),
+    delivery ? `*Subtotal: ${subtotal} + delivery*` : `*Total: ${subtotal}*`,
+    ...(delivery ? ['Please confirm the delivery fee.'] : []),
+    ...(note.trim() ? [`Note: ${note.trim()}`] : []),
     'Please confirm my order. Thank you!',
   ].join('\n')
 
   return (
-    <dialog ref={dialog} className="order-dialog" aria-labelledby={titleId}
-      onCancel={(event) => { event.preventDefault(); close() }}
-      onClick={(event) => { if (event.target === event.currentTarget) close() }}>
-      <div className="order-panel">
-        <header className="order-header">
-          {enteringDetails &&
-            <button type="button" className="order-icon" aria-label="Back to your order" onClick={() => setCheckout(false)}>
-              <ArrowLeft size={20} />
-            </button>}
-          <h2 ref={heading} tabIndex={-1} id={titleId} className="font-headline">
-            {enteringDetails ? 'Checkout' : 'Your order'}
-          </h2>
-          <button type="button" className="order-icon" aria-label="Close cart" onClick={close}><X size={21} /></button>
-        </header>
-
-        <div ref={scrollArea} className="order-body">
-          {count === 0 ? (
-            <div className="order-empty">
-              <span className="order-empty-icon"><ShoppingBag size={30} /></span>
-              <h3 className="font-headline">Your order is empty</h3>
-              <Link className="btn-blue" to="/menu" onClick={close}>Browse the menu <ArrowRight size={16} /></Link>
-            </div>
-          ) : enteringDetails ? (
-            <form id={formId} className="order-form" action={`https://wa.me/${branch?.phone ?? ''}`} method="get" target="_blank" rel="noopener noreferrer">
-              <input type="hidden" name="text" value={message} />
-              <fieldset className="order-modes">
-                <legend>How would you like your order?</legend>
-                <div>
-                  {(['delivery', 'venue'] as const).map((mode) => (
-                    <button key={mode} type="button" aria-pressed={mode === orderMode}
-                      onClick={() => { if (mode !== orderMode) { setOrderMode(mode); setPayment('') } }}>
-                      {mode === 'delivery' ? <Truck size={17} /> : <MapPin size={17} />}
-                      {mode === 'delivery' ? 'Delivery' : 'Pickup'}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <label>Branch
-                <select required value={branch?.phone ?? ''} onChange={(event) => setSelectedBranchPhone(event.target.value)}>
-                  <option value="" disabled>Choose a branch</option>
-                  {BRANCHES.map((entry) => <option key={entry.phone} value={entry.phone}>{entry.name}</option>)}
-                </select>
-              </label>
-              {orderMode === 'delivery' &&
-                <label>Delivery address
-                  <input required pattern={'.*\\S.*'} autoComplete="street-address" placeholder="Quarter, street or nearby landmark"
-                    value={prefilledAddress} onChange={(event) => setPrefilledAddress(event.target.value)} />
-                </label>}
-              <label>Your name
-                <input required pattern={'.*\\S.*'} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
-              </label>
-              <label>Phone number
-                <input required pattern={'.*\\S.*'} type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
-              </label>
-              <label>Payment method
-                <select value={paymentMethod} onChange={(event) => setPayment(event.target.value)}>
-                  <option>Cash on Delivery</option><option>Pay at Venue</option><option>Mobile Money</option>
-                </select>
-              </label>
-              <details className="order-note">
-                <summary>Special request (optional)</summary>
-                <label className="sr-only" htmlFor={`${formId}-note`}>Special request</label>
-                <textarea id={`${formId}-note`} rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
-              </details>
-            </form>
-          ) : (
-            <>
-              <div className="order-list-heading">
-                <span>{count} {count === 1 ? 'item' : 'items'}</span>
-                <button type="button" onClick={clear}>Clear order</button>
-              </div>
-              <ul className="order-lines">
-                {lines.map(({ item, qty, metadata }) => {
-                  const title = metadata?.server || item.name
-                  const extras = [...(metadata?.flavors ?? []), ...(metadata?.toppings ?? [])]
-                  const catalogId = metadata ? 'custom-ice-cream' : item.id
-                  const image = item.imageUrl || FALLBACK_PRODUCTS.find((product) => product.id === catalogId)?.imageUrl
-                  return (
-                    <li key={item.id}>
-                      <div className="order-line-heading">
-                        {image && <img src={image} alt="" width="60" height="60" />}
-                        <div>
-                          <h3>{title}</h3>
-                          {extras.length > 0 && <p>{extras.join(' · ')}</p>}
-                          <strong>{formatXaf(item.priceXaf)}{qty > 1 ? ' each' : ''}</strong>
-                        </div>
-                      </div>
-                      <div className="order-line-actions">
-                        <div className="order-stepper">
-                          <button type="button" aria-label={`Decrease quantity of ${title}`} onClick={() => dec(item.id)}><Minus size={16} /></button>
-                          <span>{qty}</span>
-                          <button type="button" aria-label={`Increase quantity of ${title}`} onClick={() => add(item)}><Plus size={16} /></button>
-                        </div>
-                        <button type="button" className="order-remove" aria-label={`Remove ${title}`} onClick={() => remove(item.id)}><Trash2 size={16} /></button>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-            </>
-          )}
+    <section className="order-page order-checkout" aria-labelledby="checkout-heading">
+      <Helmet><title>{title} | ROMZ</title></Helmet>
+      <p className="order-tag">{delivery ? 'Delivery from Bamenda' : 'Pick up at your branch'}</p>
+      <h1 id="checkout-heading" className="order-display font-headline">{title}</h1>
+      <form ref={form} id="romz-checkout" className="order-fields" action={`https://wa.me/${branch.phone}`} method="get" target="_blank" rel="noopener noreferrer"
+        onSubmit={(event) => {
+          const address = event.currentTarget.querySelector<HTMLTextAreaElement>('#order-address')
+          if (address && !address.value.trim()) {
+            event.preventDefault()
+            address.setCustomValidity('Enter your delivery address.')
+            address.reportValidity()
+          }
+        }}>
+        <input type="hidden" name="text" value={message} />
+        <div className="order-branch">
+          <div><p className="order-tag">{delivery ? 'Sent from' : 'Branch'}</p><strong>{branch.name}</strong></div>
+          <Link to={delivery ? '/pickup?returnTo=delivery' : '/pickup'} aria-label="Change branch">Change</Link>
         </div>
 
-        {count > 0 &&
-          <footer className="order-footer">
-            <div><span>Total</span><strong>{formatXaf(total)}</strong></div>
-            {enteringDetails ? (
-              <button type="submit" form={formId} className="btn-blue">Continue on WhatsApp <ArrowRight size={17} /></button>
-            ) : (
-              <button type="button" className="btn-blue" onClick={() => setCheckout(true)}>Continue to checkout <ArrowRight size={17} /></button>
-            )}
-          </footer>}
-      </div>
-    </dialog>
+        <label className="order-field"><span className="order-tag">Full name</span>
+          <input required type="text" pattern={'.*\\S.*'} autoComplete="name" value={contact.name} placeholder="Your name"
+            onChange={(event) => updateContact({ name: event.target.value })} />
+        </label>
+        <label className="order-field"><span className="order-tag">Phone</span>
+          <input required type="tel" autoComplete="tel" pattern={String.raw`\+?[0-9](?:[\s\(\)\.\-]*[0-9]){6,14}`} title="Enter a phone number with 7 to 15 digits."
+            placeholder="+237 6" value={contact.phone} onChange={(event) => updateContact({ phone: event.target.value })} />
+        </label>
+        {delivery && <>
+          <label className="order-field"><span className="order-tag">Quarter</span>
+            <input required type="text" pattern={'.*\\S.*'} autoComplete="address-level3" placeholder="Quarter, Bamenda"
+              value={details.quarter} onChange={(event) => setDeliveryDetails({ ...details, quarter: event.target.value })} />
+          </label>
+          <label className="order-field"><span className="order-tag" id="order-address-label">Delivery address</span>
+            <textarea required id="order-address" aria-labelledby="order-address-label" autoComplete="street-address" rows={2} placeholder="House, street, landmark" value={street}
+              onChange={(event) => { event.currentTarget.setCustomValidity(''); setDeliveryDetails({ ...details, street: event.target.value, landmark: '' }) }} />
+          </label>
+        </>}
+        <fieldset className="order-payments">
+          <legend className="order-tag">Payment</legend>
+          {payments.map((option) => <label key={option}>
+            <input type="radio" name="payment" value={option} checked={payment === option}
+              onChange={() => updateContact({ mobileMoney: option === 'Mobile Money' })} />
+            {option}
+          </label>)}
+        </fieldset>
+        <label className="order-field"><span className="order-tag" id="order-note-label">Note (optional)</span>
+          <textarea aria-labelledby="order-note-label" rows={delivery ? 2 : 3} value={note} placeholder={delivery ? 'Ring the bell twice' : 'Extra sprinkles, no nuts'}
+            onChange={(event) => setNote(event.target.value)} />
+        </label>
+        {delivery && <p className="order-tag">Delivery fee confirmed on WhatsApp</p>}
+      </form>
+      <OrderBar amount={delivery ? `${subtotal} + delivery` : subtotal}>
+        <button type="submit" form="romz-checkout" className="order-btn"><MessageCircle size={19} aria-hidden="true" />Send on WhatsApp</button>
+      </OrderBar>
+    </section>
   )
 }

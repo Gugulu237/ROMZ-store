@@ -1,0 +1,131 @@
+.combo-directory,
+.combo-detail {
+  color: #1e0a0e;
+  font-size: 15px;
+  line-height: 1.5;
+  --combo-muted: #6b4a50;
+  --combo-rule: #f2d4db;
+}
+
+.combo-heading { padding: 1.25rem 1.25rem 0; }
+.combo-kicker {
+  color: var(--combo-muted);
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.combo-title {
+  margin-top: .5rem;
+  font-size: 2.75rem;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  line-height: .95;
+  text-transform: uppercase;
+}
+.combo-directory .combo-title { margin-top: .25rem; }
+.combo-summary { margin-top: .5rem; color: var(--combo-muted); }
+.combo-list {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+  padding: 1rem 1.25rem 2rem;
+}
+.combo-card {
+  display: block;
+  border: 1px solid var(--combo-rule);
+  border-radius: .875rem;
+  overflow: hidden;
+}
+.combo-card:hover { border-color: var(--action-red); }
+.combo-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .75rem 1rem;
+}
+.combo-caption h2 { font: inherit; font-weight: 600; }
+.combo-caption strong { color: var(--action-red); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.combo-card img,
+.combo-poster { display: block; width: 100%; height: auto; }
+.combo-empty { margin: 1rem 1.25rem; }
+.combo-empty a { margin-top: 1rem; }
+
+.combo-layout { margin-top: 1.25rem; }
+.combo-info { padding: 1.25rem 1.25rem 2rem; }
+.combo-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+.combo-price strong { color: var(--brand-red); font-size: 1.75rem; }
+.combo-price s { color: var(--combo-muted); font-weight: 700; }
+.combo-saving { margin-top: .25rem; color: var(--action-red); font-weight: 600; }
+.combo-info h2 { margin-top: 1.25rem; }
+.combo-included { margin-top: .5rem; }
+.combo-included li { padding: .75rem 0; border-bottom: 1px solid var(--combo-rule); }
+.combo-back,
+.combo-order button {
+  display: inline-flex;
+  min-height: 44px;
+  padding: .75rem 1.25rem;
+  justify-content: center;
+  align-items: center;
+  border-radius: .875rem;
+  font-size: .9375rem;
+  line-height: 1;
+  font-weight: 600;
+  background: #fff;
+}
+.combo-back { width: 100%; margin-top: 1.5rem; border: 1px solid currentColor; }
+.combo-back:hover { color: var(--action-red); }
+.combo-order {
+  position: fixed;
+  z-index: 30;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: #fff;
+  background: var(--brand-red);
+  padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom, 0px));
+}
+.combo-order strong { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.combo-order button { color: var(--action-red); }
+.combo-order button:hover { background: #fff1f3; }
+.combo-order button:focus-visible { outline-color: #fff; }
+
+@media (max-width: 767px) {
+  .store-content:has(> :is(.combo-directory, .combo-detail)) {
+    padding: 0;
+    width: 100%;
+  }
+  .store-shell:has(.combo-order) { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (min-width: 768px) {
+  .combo-heading { padding: 1rem 0 0; }
+  .combo-title { font-size: clamp(3rem, 5vw, 4.25rem); }
+  .combo-summary { max-width: 48rem; font-size: 1rem; }
+  .combo-list { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 1.5rem 0 3rem; }
+  .combo-layout {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 1fr);
+    gap: clamp(1.5rem, 4vw, 4rem);
+    margin-block: 2rem;
+  }
+  .combo-poster { border-radius: .875rem; }
+  .combo-info { padding: 0; }
+  .combo-order { position: static; margin-top: 1rem; border-radius: .875rem; }
+}
+
+@media (min-width: 1024px) {
+  .combo-list { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .combo-list li { grid-column: span 2; }
+  .combo-list .combo-list-banner { grid-column: span 3; }
+}

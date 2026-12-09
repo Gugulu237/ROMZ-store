@@ -3,6 +3,8 @@ import { persist } from 'zustand/middleware'
 
 export type MoneyXaf = number
 
+export type DeliveryDetails = { quarter: string; street: string; landmark: string }
+
 export type MenuItem = {
   id: string
   name: string
@@ -22,7 +24,7 @@ export type CartLine = {
   }
 }
 
-type SavedCart = Pick<CartState, 'lines' | 'note' | 'orderMode' | 'prefilledAddress' | 'selectedBranchPhone'>
+type SavedCart = Pick<CartState, 'lines' | 'note' | 'orderMode' | 'prefilledAddress' | 'selectedBranchPhone' | 'deliveryDetails'>
 
 type CartState = {
   lines: CartLine[]
@@ -33,6 +35,8 @@ type CartState = {
   setOrderMode: (mode: 'delivery' | 'venue') => void
   /** Pre-filled delivery address from the DeliveryAddressModal */
   prefilledAddress: string
+  deliveryDetails: DeliveryDetails | null
+  setDeliveryDetails: (details: DeliveryDetails) => void
   setPrefilledAddress: (address: string) => void
   /** Phone of branch chosen on home page map — pre-selects WhatsApp recipient */
   selectedBranchPhone: string
@@ -50,16 +54,21 @@ export const useCart = create<CartState>()(persist((set, get) => ({
   lines: [],
   note: '',
   setNote: (note) => set({ note }),
-  orderMode: 'delivery',
+  orderMode: 'venue',
   setOrderMode: (mode) => set({ orderMode: mode }),
   prefilledAddress: '',
-  setPrefilledAddress: (address) => set({ prefilledAddress: address }),
+  deliveryDetails: null,
+  setDeliveryDetails: (details) => set({
+    deliveryDetails: details,
+    prefilledAddress: [details.quarter, details.street, details.landmark].map((part) => part.trim()).filter(Boolean).join(', '),
+  }),
+  setPrefilledAddress: (address) => set({ prefilledAddress: address, deliveryDetails: null }),
   selectedBranchPhone: '',
   setSelectedBranchPhone: (phone) => set({ selectedBranchPhone: phone }),
   add: (item) => {
     const lines = get().lines.slice()
     const idx = lines.findIndex((line) => line.item.id === item.id)
-    if (idx >= 0) lines[idx] = { ...lines[idx], qty: lines[idx].qty + 1 }
+    if (idx >= 0) lines[idx] = { ...lines[idx], item: { ...lines[idx].item, ...item }, qty: lines[idx].qty + 1 }
     else lines.push({ item, qty: 1 })
     set({ lines })
   },
@@ -113,13 +122,14 @@ export const useCart = create<CartState>()(persist((set, get) => ({
     note: state.note,
     orderMode: state.orderMode,
     prefilledAddress: state.prefilledAddress,
+    deliveryDetails: state.deliveryDetails,
     selectedBranchPhone: state.selectedBranchPhone,
   }),
 }))
 
 export function formatXaf(amount: MoneyXaf) {
   const rounded = Math.round(amount)
-  return `${rounded.toLocaleString('fr-FR')} XAF`
+  return `${rounded.toLocaleString('en-GB')} XAF`
 }
 
 export function cartTotalXaf(lines: CartLine[]) {

@@ -1,148 +1,171 @@
 .romz-menu {
-  @apply min-w-0 text-romz-text-dark;
+  --menu-primary: #fa012b;
+  --menu-price: #be112c;
+  --menu-rule: #f2d4db;
+  --menu-muted: #6b4a50;
+  width: min(100%, 52rem);
+  margin-inline: auto;
+  padding-bottom: 2rem;
+  color: #1e0a0e;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 .romz-menu-heading {
-  @apply flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: 1rem;
 }
-
+.romz-menu-tag {
+  color: var(--menu-muted);
+  font-size: .75rem;
+  line-height: 1.2;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
 .romz-menu-heading h1 {
-  @apply text-5xl font-extrabold uppercase leading-none sm:text-6xl;
+  margin-top: .25rem;
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: .95;
+  letter-spacing: -.01em;
+  text-transform: uppercase;
 }
-
+@media (max-width: 470px) {
+  .romz-menu-heading-long h1 { font-size: clamp(1.75rem, calc(13.5vw - .8rem), 2.75rem); }
+}
+.romz-menu-search-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: .875rem;
+  color: var(--menu-muted);
+}
+.romz-menu-search-toggle:hover, .romz-menu-search-toggle[aria-expanded='true'] {
+  color: var(--menu-price);
+  background: #fff1f3;
+}
+.romz-menu-tools {
+  display: grid;
+  gap: .5rem;
+  padding-bottom: .75rem;
+}
 .romz-menu-search {
-  @apply flex min-h-12 items-center gap-3 rounded-full border border-gray-300 bg-white px-4 text-romz-text-gray sm:w-80;
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  padding: 0 .75rem;
+  border: 1px solid var(--menu-rule);
+  border-radius: .875rem;
+  color: var(--menu-muted);
 }
-
-.romz-menu-search:focus-within {
-  @apply border-romz-red ring-2 ring-romz-red/25;
-}
-
 .romz-menu-search input {
-  @apply min-w-0 flex-1 bg-transparent py-2.5 text-base text-romz-text-dark outline-none;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  color: #1e0a0e;
+  outline: none;
+  font-size: 1rem;
 }
-
+.romz-menu-search:focus-within {
+  outline: 2px solid var(--menu-price);
+  outline-offset: 2px;
+}
 .romz-menu-categories {
-  @apply mt-5 flex gap-2 overflow-x-auto px-1 py-1;
-  scrollbar-width: thin;
-  scroll-padding-inline: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+}
+.romz-menu-categories :is(a,button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border: 1px solid var(--menu-rule);
+  padding: .375rem .75rem;
+  border-radius: .875rem;
+  font-weight: 600;
+  font-size: .875rem;
+}
+.romz-menu-categories [aria-current='page'],
+.romz-menu-categories [aria-pressed='true'] {
+  color: white;
+  background: var(--menu-price);
+  border-color: var(--menu-price);
+}
+.romz-menu-count, .romz-menu-description {
+  color: var(--menu-muted);
+  font-size: .8125rem;
 }
 
-.romz-menu-categories button,
-.romz-menu-categories a {
-  @apply inline-flex min-h-11 shrink-0 items-center rounded-full border border-gray-200 bg-white px-4 text-sm font-bold text-romz-text-dark;
+.romz-menu-card, .romz-menu-browse a {
+  display: flex;
+  align-items: center;
+  gap: .875rem;
+  padding-block: .75rem;
+  border-bottom: 1px solid var(--menu-rule);
 }
-
-.romz-menu-categories button[aria-pressed='true'],
-.romz-menu-categories a[aria-current='page'] {
-  @apply border-romz-red bg-romz-red text-white;
-}
-
-.romz-menu button:focus-visible,
-.romz-menu a:focus-visible {
-  @apply outline outline-2 outline-offset-2 outline-romz-red;
-}
-
-.romz-menu-results {
-  @apply mt-3 flex flex-wrap items-center justify-between gap-x-4 border-t border-gray-200 py-2 text-sm text-romz-text-gray;
-}
-
-.romz-menu-results a {
-  @apply inline-flex min-h-11 items-center gap-2 font-semibold text-romz-red hover:underline;
-}
-
-.romz-menu-grid {
-  @apply grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4;
-}
-
-.romz-menu-single {
-  @apply max-w-4xl;
-}
-
-.romz-menu-single .romz-menu-card {
-  @apply grid grid-cols-1 sm:grid-cols-2;
-}
-
-.romz-menu-single .romz-menu-photo {
-  @apply aspect-[3/2] bg-romz-red/5;
-}
-
-.romz-menu-single .romz-menu-card-body {
-  @apply justify-center p-5 sm:p-8;
-}
-
-.romz-menu-single h2 {
-  @apply text-3xl sm:text-4xl;
-}
-
-.romz-menu-single .romz-menu-card-order {
-  @apply mt-3 justify-start gap-4;
-}
-
-.romz-menu-card {
-  @apply flex min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white;
-}
-
 .romz-menu-photo {
-  @apply aspect-[4/3] overflow-hidden bg-gray-50;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  object-fit: contain;
+  background: #fff;
+  border-radius: .875rem;
 }
-
-.romz-menu-photo img {
-  @apply h-full w-full object-contain;
-}
-
 .romz-menu-card-body {
-  @apply flex min-w-0 flex-1 flex-col items-start px-3 pb-3 pt-3 sm:p-4;
+  min-width: 0;
+  flex: 1;
 }
-
-.romz-menu-badge {
-  @apply mb-1 text-xs font-bold text-romz-red;
-}
-
-.romz-menu-card h2 {
-  @apply text-xl font-extrabold leading-[1.02] sm:text-2xl;
+.romz-menu-card h2, .romz-menu-browse a {
+  font-size: .9375rem;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
-
-.romz-menu-description {
-  @apply mb-2 mt-2 text-[13px] leading-snug text-romz-text-gray sm:text-sm;
-}
-
-.romz-menu-card-order {
-  @apply mt-auto flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-2;
-}
-
 .romz-menu-price {
-  @apply text-sm font-bold tabular-nums text-romz-text-dark;
+  color: var(--menu-price);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-
-.romz-menu-price span {
-  @apply font-normal text-romz-text-gray;
-}
-
+.romz-menu-description { margin-top: .25rem; }
 .romz-menu-action {
-  @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-romz-red px-3 text-sm font-bold text-white hover:bg-romz-red-dark;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: .875rem;
+  background: var(--menu-primary);
+  color: white;
+}
+.romz-menu-action:hover, .romz-menu-action:active { background: var(--menu-price); }
+.romz-menu-browse { margin-top: 1.5rem; }
+.romz-menu-browse a {
+  justify-content: space-between;
+  min-height: 44px;
+}
+.romz-menu-browse a:hover { color: var(--menu-price); }
+.romz-menu-error, .romz-menu-empty {
+  padding: 1rem;
+  margin: .75rem 0;
+  border-radius: .875rem;
+  background: #fff1f3;
+}
+.romz-menu-empty h2 { font-size: 1.5rem; }
+.romz-menu-empty :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+  color: var(--menu-price);
 }
 
-.romz-menu-empty {
-  @apply rounded-2xl border border-gray-200 px-5 py-12 text-center;
-}
-
-.romz-menu-empty p {
-  @apply mb-4 mt-2 text-sm text-romz-text-gray;
-}
-
-@media (max-width: 359px) {
-  .romz-menu-grid {
-    @apply grid-cols-1;
-  }
-
-  .romz-menu-card {
-    display: grid;
-    grid-template-columns: 30% minmax(0, 1fr);
-  }
-
-  .romz-menu-photo {
-    @apply aspect-auto;
-  }
+@media (min-width: 768px) {
+  .romz-menu { padding: .5rem 0 3rem; }
+  .romz-menu-heading h1 { font-size: 3.5rem; }
+  .romz-menu-card, .romz-menu-browse a { padding-inline: .5rem; }
 }
