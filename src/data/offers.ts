@@ -1,6 +1,7 @@
 export const PARTY_OFFERS = [
   {
     slug: 'world-cup-package',
+    menuPhotos: ['/optimized/products/product-milky-popcorn.webp', '/optimized/products/product-milkshake.webp', '/optimized/products/product-ice-cream.webp'],
     foodPhoto: '/optimized/products/product-milky-popcorn.webp',
     foodPhotoAlt: 'Milky popcorn included in the World Cup Package',
     title: 'World Cup Package',
@@ -16,6 +17,7 @@ export const PARTY_OFFERS = [
   },
   {
     slug: 'crispy-feast-pack',
+    menuPhotos: ['/optimized/products/product-medium-crispy-chicken.webp', '/optimized/products/product-potato-fries.webp', '/optimized/products/product-milkshake.webp'],
     foodPhoto: '/optimized/products/product-medium-crispy-chicken.webp',
     foodPhotoAlt: 'Crispy chicken included in the Crispy Feast Pack',
     title: 'Crispy Feast Pack',
@@ -31,6 +33,7 @@ export const PARTY_OFFERS = [
   },
   {
     slug: 'friends-combo',
+    menuPhotos: ['/optimized/products/product-beef-burger.webp', '/optimized/products/product-potato-fries.webp', '/optimized/products/product-milkshake.webp'],
     foodPhoto: '/optimized/products/product-beef-burger.webp',
     foodPhotoAlt: 'Burger included in the Friends Combo',
     title: 'Friends Combo',
@@ -46,6 +49,7 @@ export const PARTY_OFFERS = [
   },
   {
     slug: 'shawarma-party-pack',
+    menuPhotos: ['/optimized/products/product-beef-shawarma-wrap.webp', '/optimized/products/product-milkshake.webp'],
     foodPhoto: '/optimized/products/product-beef-shawarma-wrap.webp',
     foodPhotoAlt: 'Beef shawarma included in the Shawarma Party Pack',
     title: 'Shawarma Party Pack',
@@ -61,6 +65,7 @@ export const PARTY_OFFERS = [
   },
   {
     slug: 'sweet-together-pack',
+    menuPhotos: ['/optimized/products/product-swiss-roll-cake.webp', '/optimized/products/product-ice-cream.webp'],
     foodPhoto: '/optimized/products/product-swiss-roll-cake.webp',
     foodPhotoAlt: 'Swiss roll cake included in the Sweet Together Pack',
     title: 'Sweet Together Pack',
@@ -76,6 +81,7 @@ export const PARTY_OFFERS = [
   },
   {
     slug: 'family-pack',
+    menuPhotos: ['/optimized/products/product-beef-burger.webp', '/optimized/products/product-medium-crispy-chicken.webp', '/optimized/products/product-potato-fries.webp'],
     foodPhoto: '/optimized/products/product-potato-fries.webp',
     foodPhotoAlt: 'Fries included in the Family Pack',
     title: 'Family Pack',
@@ -91,6 +97,7 @@ export const PARTY_OFFERS = [
   },
   {
     slug: 'ultimate-romz-party-pack',
+    menuPhotos: ['/optimized/products/product-beef-shawarma-wrap.webp', '/optimized/products/product-beef-burger.webp', '/optimized/products/product-ice-cream.webp'],
     foodPhoto: '/optimized/products/product-milkshake.webp',
     foodPhotoAlt: 'Milkshake included in the Ultimate ROMZ Party Pack',
     title: 'Ultimate ROMZ Party Pack',

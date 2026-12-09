@@ -34,7 +34,9 @@ export function SiteChrome({ children, brandName = 'ROMZ' }: { children: ReactNo
   const total = useCart((state) => cartTotalXaf(state.lines))
   const staff = pathname === '/admin' || pathname.startsWith('/admin/')
   const home = pathname === '/'
-  const showBagBar = count > 0 && ['/', '/gelatos', '/quickbites', '/desserts', '/experience'].includes(pathname)
+  const menuPage = ['/menu', '/gelatos', '/quickbites', '/desserts'].includes(pathname)
+  const showMobileMenu = home || menuPage
+  const showBagBar = count > 0 && (menuPage || home || pathname === '/experience')
   const header = useRef<HTMLElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
 
@@ -65,7 +67,10 @@ export function SiteChrome({ children, brandName = 'ROMZ' }: { children: ReactNo
 
   return (
     <div className={'store-shell' + (showBagBar ? ' store-has-bag-bar' : '')}>
-      <a className="store-skip" href="#store-content">Skip to content</a>
+      <a className="store-skip" href="#store-content" onClick={(event) => {
+        event.preventDefault()
+        document.getElementById('store-content')?.focus()
+      }}>Skip to content</a>
       <header ref={header} className="store-header">
         <div className="store-width store-header-row">
           <Link to="/" aria-label={brandName + ' home'} onClick={() => setMenuOpen(false)}>
@@ -80,14 +85,14 @@ export function SiteChrome({ children, brandName = 'ROMZ' }: { children: ReactNo
                 </svg>
                 {count > 0 && <span className="store-count" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
               </Link>
-              {home && <button ref={menuButton} type="button" className="store-menu-toggle" aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              {showMobileMenu && <button ref={menuButton} type="button" className="store-menu-toggle" aria-label={menuOpen ? 'Close menu' : 'Open menu'}
                 aria-expanded={menuOpen} aria-controls="store-mobile-nav" onClick={() => setMenuOpen(!menuOpen)}>
                 {menuOpen ? <X size={24} /> : <Menu size={24} />}
               </button>}
             </div>
           </>}
         </div>
-        <nav id="store-mobile-nav" className="store-mobile-nav" aria-label="Mobile navigation" hidden={!home || !menuOpen}>
+        <nav id="store-mobile-nav" className="store-mobile-nav" aria-label="Mobile navigation" hidden={!showMobileMenu || !menuOpen}>
           {links}
           <div className="store-mobile-categories">
             <NavLink to="/gelatos" onClick={() => setMenuOpen(false)}>Gelatos</NavLink>

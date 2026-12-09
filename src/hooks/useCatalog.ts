@@ -32,6 +32,21 @@ const initialState: CatalogState = {
   error: null,
 }
 
+const localPhotos = new Map(FALLBACK_PRODUCTS.map(({ slug, imageUrl }) => [slug, imageUrl]))
+const originalSeedPhotos = new Map([
+  ['build-your-own-ice-cream', '/optimized/products/product-ice-cream.webp'],
+  ['mixed-flavours-gelato-sundae', '/optimized/products/product-ice-cream.webp'],
+  ['beef-burger', '/optimized/products/product-beef-burger.webp'],
+])
+
+function catalogPhoto(slug: string, imageUrl: string | null) {
+  // Upgrade only the old bundled images. Staff-uploaded photography takes precedence.
+  if (imageUrl && imageUrl !== originalSeedPhotos.get(slug) && imageUrl !== '/optimized/product-placeholder.webp') {
+    return imageUrl
+  }
+  return localPhotos.get(slug) ?? '/optimized/product-placeholder.webp'
+}
+
 export function useCatalog() {
   const hasRemoteCatalog = Boolean(
     import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
@@ -83,7 +98,7 @@ export function useCatalog() {
             name: row.name,
             description: row.description ?? '',
             priceXaf: row.price_xaf,
-            imageUrl: row.image_url || '/optimized/product-placeholder.webp',
+            imageUrl: catalogPhoto(row.slug, row.image_url),
             categorySlug: row.categories.slug,
             categoryName: row.categories.name,
             badge: row.badge ?? undefined,

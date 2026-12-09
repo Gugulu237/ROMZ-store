@@ -1,265 +1,221 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Helmet } from 'react-helmet-async'
-import { Check, ChevronRight, Plus, Search, X } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { CATEGORY_ORDER, type CatalogCategorySlug, type CatalogProduct } from '../data/catalog'
+import { CupSoda, Grid2X2, IceCreamBowl, IceCreamCone, Sandwich, Search, UtensilsCrossed, X } from 'lucide-react'
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
+import { type CatalogCategorySlug, type CatalogProduct } from '../data/catalog'
 import { useCatalog } from '../hooks/useCatalog'
+import { usePartyOffers } from '../store/admin'
+import { reconcileMenuCartIds } from '../store/cart'
+import { MenuProductCard, MenuProductDialog, type MenuEntry } from './MenuProductCard'
 import './MenuPage.css'
-import { formatXaf, useCart } from '../store/cart'
 
-type MenuCategory = CatalogCategorySlug | 'all'
-type CategoryPage = Exclude<CatalogCategorySlug, 'ice-creams'>
+type Department = Exclude<CatalogCategorySlug, 'ice-creams'>
+type Category = MenuEntry['categorySlug'] | 'all'
 
-const categories: Record<MenuCategory, string> = {
-  all: 'All',
-  'ice-creams': 'Ice creams',
-  gelatos: 'Gelatos',
-  'quick-bites': 'Quick bites',
-  desserts: 'Desserts & drinks',
+const categories = [
+  { slug: 'all', name: 'All items', icon: Grid2X2 },
+  { slug: 'ice-creams', name: 'Ice creams', icon: IceCreamCone },
+  { slug: 'gelatos', name: 'Gelatos', icon: IceCreamBowl },
+  { slug: 'quick-bites', name: 'Quick bites', icon: Sandwich },
+  { slug: 'desserts', name: 'Desserts & drinks', icon: CupSoda },
+  { slug: 'combos', name: 'Combo packs', icon: UtensilsCrossed },
+] as const
+
+const departments = {
+  gelatos: { path: '/gelatos', title: 'Signature Gelatos | ROMZ Bamenda', description: 'Choose a ready-made ROMZ gelato sundae, with mixed scoops and toppings.' },
+  'quick-bites': { path: '/quickbites', title: 'Quick Bites, Burgers & Wraps | ROMZ Bamenda', description: 'Order burgers, crispy chicken, fries and shawarma wraps from ROMZ.' },
+  desserts: { path: '/desserts', title: 'Desserts & Drinks | ROMZ Bamenda', description: 'Find milkshakes, ice cream cups, popcorn, fruit slush and Swiss roll cake.' },
 }
 
-const categoryPaths: Record<MenuCategory, string> = {
-  all: '/menu',
-  'ice-creams': '/menu?category=ice-creams',
-  gelatos: '/gelatos',
-  'quick-bites': '/quickbites',
-  desserts: '/desserts',
+const heroPhotos = {
+  all: ['product-beef-burger', 'product-ice-cream'],
+  gelatos: ['product-milkshake', 'product-ice-cream'],
+  'quick-bites': ['product-potato-fries', 'product-beef-burger'],
+  desserts: ['product-swiss-roll-cake', 'product-milkshake'],
 }
 
-const browseLinks = [
-  { label: categories.gelatos, to: categoryPaths.gelatos },
-  { label: categories['quick-bites'], to: categoryPaths['quick-bites'] },
-  { label: categories.desserts, to: categoryPaths.desserts },
-  { label: 'Combo packs', to: '/offers' },
-  { label: 'Experience', to: '/experience' },
-  { label: 'Find us', to: '/contact' },
-]
-
-const categoryDetails = {
-  gelatos: {
-    section: 'Gelato',
-    title: 'Signature Gelatos | ROMZ Bamenda',
-    description: 'Choose a ready-made ROMZ gelato sundae, with mixed scoops and toppings.',
-  },
-  'quick-bites': {
-    section: 'Savoury',
-    title: 'Quick Bites, Burgers & Wraps | ROMZ Bamenda',
-    description: 'Order burgers, crispy chicken, fries and shawarma wraps from ROMZ.',
-  },
-  desserts: {
-    section: 'Sweet & cold',
-    title: 'Desserts & Drinks | ROMZ Bamenda',
-    description: 'Find milkshakes, ice cream cups, popcorn, fruit slush and Swiss roll cake.',
-  },
-}
-
-// Preserve the cart IDs used by the original standalone category pages.
-const categoryCartIds: Record<string, string> = {
-  'mixed-flavours-gelato-sundae': 'gl-sundae-mix',
-  'beef-burger': 'ds-2',
-  'chicken-burger': 'ds-chicken-burger',
-  'chicken-pops-and-fries': 'ds-3',
-  'medium-crispy-chicken': 'ds-4',
-  'potato-fries': 'ds-potato-fries',
-  'beef-shawarma-wraps': 'ds-beef-shawarma',
-  'chicken-shawarma-wraps': 'ds-chicken-shawarma',
-  milkshake: 'sw-milkshake',
-  'ice-cream-two-scoops': 'sw-ice-cream',
-  'milky-popcorn': 'sw-milky-popcorn',
-  'slush-drink': 'sw-slush-drink',
-  'swiss-roll-cake': 'sw-cake',
-}
-
-function ProductRow({ product, priority, showDescription, cartId = product.id }: {
-  product: CatalogProduct
-  priority: boolean
-  showDescription: boolean
-  cartId?: string
-}) {
-  const add = useCart((state) => state.add)
-  const [added, setAdded] = useState(false)
-  const resetTimer = useRef<number | undefined>(undefined)
-
-  useEffect(() => () => window.clearTimeout(resetTimer.current), [])
-
-  function addToCart() {
-    add({ id: cartId, name: product.name, priceXaf: product.priceXaf, imageUrl: product.imageUrl })
-    setAdded(true)
-    window.clearTimeout(resetTimer.current)
-    resetTimer.current = window.setTimeout(() => setAdded(false), 1400)
-  }
-
-  return (
-    <article className="romz-menu-card">
-      <img
-        src={product.imageUrl} alt="" width={64} height={64} className="romz-menu-photo"
-        loading={priority ? 'eager' : 'lazy'} decoding="async"
-      />
-      <div className="romz-menu-card-body">
-        <h2>{product.name}</h2>
-        <p className="romz-menu-price">{product.customisable && 'From '}{formatXaf(product.priceXaf)}</p>
-        {showDescription && product.description && <p className="romz-menu-description">{product.description}</p>}
-      </div>
-      {product.customisable ? (
-        <Link to="/ice-creams" className="romz-menu-action" aria-label={`Customise ${product.name}`}>
-          <ChevronRight aria-hidden="true" size={20} />
-        </Link>
-      ) : (
-        <button type="button" className="romz-menu-action" onClick={addToCart} aria-label={`Add ${product.name} to order`}>
-          {added ? <Check size={20} aria-hidden="true" /> : <Plus size={20} aria-hidden="true" />}
-        </button>
-      )}
-      <span className="sr-only" role="status">{added ? `${product.name} added to order` : ''}</span>
-    </article>
+function arrangeMenu(products: CatalogProduct[], packs: MenuEntry[]): MenuEntry[] {
+  // Show a cross-section of the menu first. Keep the catalog order inside each department.
+  const sections = ['ice-creams', 'quick-bites', 'desserts', 'gelatos'].map(
+    (slug) => products.filter((product) => product.categorySlug === slug),
   )
+  const groups: MenuEntry[][] = [...sections, packs]
+  const length = Math.max(...groups.map((group) => group.length))
+  const result: MenuEntry[] = []
+  for (let position = 0; position < length; position++) {
+    for (const group of groups) {
+      if (group[position]) result.push(group[position])
+    }
+  }
+  return result
 }
 
-export function MenuPage({ page }: { page?: CategoryPage }) {
+export function MenuPage({ page }: { page?: Department }) {
   const { products, loading, error } = useCatalog()
+  const offers = usePartyOffers()
   const [params, setParams] = useSearchParams()
-  const selected = params.get('category')
-  const category = page ?? CATEGORY_ORDER.find((slug) => slug === selected) ?? 'all'
-  const [query, setQuery] = useState('')
-  const [searchOpen, setSearchOpen] = useState(Boolean(selected))
-  const searchInput = useRef<HTMLInputElement>(null)
-  const searchButton = useRef<HTMLButtonElement>(null)
-  const browseMenu = !page && !searchOpen && category === 'all'
+  const location = useLocation()
+  const navigationType = useNavigationType()
+  const navigate = useNavigate()
+  const masthead = useRef<HTMLElement>(null)
+  const filters = useRef<HTMLElement>(null)
+  const search = useRef<HTMLInputElement>(null)
+  useEffect(() => reconcileMenuCartIds(products), [products])
 
-  function toggleSearch() {
-    if (searchOpen) {
-      setQuery('')
-      searchButton.current?.focus()
+  const category: Category = page ?? categories.find((entry) => entry.slug === params.get('category'))?.slug ?? 'all'
+  const selectedLabel = categories.find((entry) => entry.slug === category)!.name
+  const query = params.get('q') || ''
+  // Keep the input responsive while React Router commits search and category URLs.
+  useEffect(() => {
+    if (navigationType === 'POP' && search.current) search.current.value = query
+  }, [navigationType, query, location.key])
+  const term = query.trim().toLocaleLowerCase()
+  const entries = useMemo(() => {
+    const packs: MenuEntry[] = offers.map((pack) => ({
+      id: 'offer-' + pack.slug, slug: pack.slug, name: pack.title, description: pack.shortDescription,
+      priceXaf: pack.salePriceXaf, imageUrl: pack.foodPhoto, categorySlug: 'combos',
+      categoryName: 'Combo packs', detailPath: '/offers/' + pack.slug, contents: pack.items, photos: pack.menuPhotos,
+    }))
+    return arrangeMenu(products, packs)
+  }, [products, offers])
+
+  const visible = entries.filter((item) => {
+    const inCategory = category === 'all' || item.categorySlug === category ||
+      (category === 'desserts' && item.slug === 'ice-cream-two-scoops')
+    return inCategory && (!term || [item.name, item.categoryName, item.description, ...(item.contents ?? [])]
+      .join(' ').toLocaleLowerCase().includes(term))
+  })
+  const selectedItem = params.get('item')
+  const currentIndex = selectedItem ? visible.findIndex((item) => item.slug === selectedItem) : -1
+  const count = visible.length + (visible.length === 1 ? ' item' : ' items')
+
+  function categoryLink(next: Category) {
+    const nextParams = new URLSearchParams(params)
+    nextParams.delete('category')
+    nextParams.delete('item')
+    let path = '/menu'
+    if (page && (next === 'gelatos' || next === 'quick-bites' || next === 'desserts')) path = departments[next].path
+    else if (next !== 'all') nextParams.set('category', next)
+    return { pathname: path, search: nextParams.toString() }
+  }
+
+  function revealResults() {
+    const end = masthead.current?.getBoundingClientRect().bottom
+    const header = document.querySelector('.store-header')?.getBoundingClientRect().bottom ?? 64
+    if (end !== undefined && end < header) {
+      window.scrollBy({ top: end - header, behavior: 'instant' })
+    }
+  }
+
+  function searchFor(text: string) {
+    if (search.current && search.current.value !== text) search.current.value = text
+    const next = new URLSearchParams(params)
+    if (text) next.set('q', text)
+    else next.delete('q')
+    next.delete('item')
+    setParams(next, { replace: true, preventScrollReset: true })
+  }
+
+  function openItem(index: number) {
+    const next = new URLSearchParams(params)
+    next.set('item', visible[index].slug)
+    setParams(next, {
+      replace: currentIndex !== -1, preventScrollReset: true,
+      state: currentIndex === -1 ? { menuQuickView: true } : location.state,
+    })
+  }
+
+  function closeItem() {
+    if (location.state?.menuQuickView) {
+      navigate(-1)
     } else {
-      requestAnimationFrame(() => searchInput.current?.focus())
+      const next = new URLSearchParams(params)
+      next.delete('item')
+      setParams(next, { replace: true, preventScrollReset: true })
     }
-    setSearchOpen(!searchOpen)
   }
-
-
-  function chooseCategory(next: MenuCategory) {
-    setParams((previous) => {
-      const updated = new URLSearchParams(previous)
-      if (next === 'all') updated.delete('category')
-      else updated.set('category', next)
-      return updated
-    }, { replace: true, preventScrollReset: true })
-  }
-
-  const visibleProducts = useMemo(() => {
-    const term = query.trim().toLowerCase()
-    const shownCategory = browseMenu ? 'ice-creams' : category
-    const filtered = products.filter((product) =>
-      (shownCategory === 'all' || product.categorySlug === shownCategory ||
-        (page === 'desserts' && product.slug === 'ice-cream-two-scoops')) &&
-      `${product.name} ${product.description} ${product.categoryName}`.toLowerCase().includes(term),
-    )
-    if (page === 'desserts') {
-      filtered.sort((a, b) => Number(a.slug === 'ice-cream-two-scoops') - Number(b.slug === 'ice-cream-two-scoops'))
-    }
-    return filtered
-  }, [browseMenu, category, page, products, query])
 
   const siteOrigin = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, '')
-  const canonicalUrl = siteOrigin + (page ? categoryPaths[page] : '/menu')
-  const pageTitle = page ? categoryDetails[page].title : 'ROMZ Menu | Ice Cream, Gelato & Fast Food in Bamenda'
-  const description = page ? categoryDetails[page].description : 'Browse ROMZ ice cream, gelato, burgers, crispy chicken, wraps, milkshakes and desserts. Add your favourites and order on WhatsApp.'
-  const itemListSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    name: page ? categories[page] : 'ROMZ Menu',
-    numberOfItems: visibleProducts.length,
-    itemListElement: visibleProducts.map((product, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      name: product.name,
-    })),
+  const canonicalUrl = siteOrigin + (page ? departments[page].path : '/menu')
+  const title = page ? departments[page].title : 'ROMZ Menu | Ice Cream, Gelato & Fast Food in Bamenda'
+  const description = page ? departments[page].description : 'Browse photos of ROMZ ice cream, gelato, burgers, wraps, desserts and combo packs in Bamenda. Choose your favourites and order on WhatsApp.'
+  const itemList = {
+    '@context': 'https://schema.org', '@type': 'ItemList', name: page ? selectedLabel : 'ROMZ Menu',
+    numberOfItems: visible.length,
+    itemListElement: visible.map((item, index) => ({ '@type': 'ListItem', position: index + 1, name: item.name })),
   }
+  const photos = heroPhotos[page ?? 'all']
+  const heading = page ? selectedLabel : 'Full menu'
 
   return (
     <>
       <Helmet>
-        <title>{pageTitle}</title>
+        <title>{title}</title>
         <meta name="description" content={description} />
         <link rel="canonical" href={canonicalUrl} />
-        <meta property="og:title" content={pageTitle} />
+        <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:type" content="website" />
         <meta property="og:url" content={canonicalUrl} />
-        <script type="application/ld+json">{JSON.stringify(itemListSchema)}</script>
+        <script type="application/ld+json">{JSON.stringify(itemList)}</script>
       </Helmet>
-
       <div className="romz-menu">
-        <div className={page === 'desserts' ? 'romz-menu-heading romz-menu-heading-long' : 'romz-menu-heading'}>
-          <div>
-            <p className="romz-menu-tag">Scoops{page && ` · ${categoryDetails[page].section}`}</p>
-            <h1 className="font-headline">{page ? categories[page] : 'Menu'}</h1>
-          </div>
-          <button type="button" className="romz-menu-search-toggle" aria-controls="menu-search" aria-expanded={searchOpen}
-            aria-label={searchOpen ? 'Close menu search' : 'Search and filter menu'} ref={searchButton}
-            onClick={toggleSearch}>
-            {searchOpen ? <X size={19} aria-hidden="true" /> : <Search size={19} aria-hidden="true" />}
-          </button>
-        </div>
-
-        {searchOpen && (
-          <section id="menu-search" className="romz-menu-tools" aria-label="Search and filter menu">
-            <label className="romz-menu-search">
+        <header className="romz-menu-hero" ref={masthead}>
+          <div className="romz-menu-hero-copy">
+            <h1 className={'font-headline' + (page === 'desserts' ? ' romz-menu-hero-long' : '')}>{heading}</h1>
+            <div className="romz-menu-search" role="search">
               <Search size={18} aria-hidden="true" />
-              <span className="sr-only">Search the ROMZ menu</span>
-              <input ref={searchInput} type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={(event) => { if (event.key === 'Escape') toggleSearch() }} placeholder="Search the menu" />
-            </label>
-            {page ? (
-              <nav className="romz-menu-categories" aria-label="Menu categories">
-                {(['all', ...CATEGORY_ORDER] as const).map((slug) => (
-                  <Link key={slug} to={categoryPaths[slug]} aria-current={category === slug ? 'page' : undefined}>
-                    {categories[slug]}
-                  </Link>
-                ))}
-              </nav>
-            ) : (
-              <div className="romz-menu-categories" role="group" aria-label="Filter by category">
-                {(['all', ...CATEGORY_ORDER] as const).map((slug) => (
-                  <button key={slug} type="button" aria-pressed={category === slug} onClick={() => chooseCategory(slug)}>
-                    {categories[slug]}
-                  </button>
-                ))}
-              </div>
-            )}
-            <p className="romz-menu-count" role="status">
-              {loading ? 'Updating menu…' : `${visibleProducts.length} item${visibleProducts.length === 1 ? '' : 's'}`}
-            </p>
-          </section>
-        )}
-
-        {error && <p className="romz-menu-error" role="status">Showing the saved ROMZ menu while live updates are unavailable.</p>}
-        {visibleProducts.length ? (
-          <div className="romz-menu-list" id={page === 'quick-bites' ? 'food-combos' : undefined}>
-            {visibleProducts.map((product, index) => (
-              <ProductRow key={product.id} product={product} priority={index < 3}
-                showDescription={searchOpen} cartId={page ? categoryCartIds[product.slug] : undefined} />
-            ))}
+              <input ref={search} type="search" defaultValue={query}
+                aria-label={category === 'all' ? 'Search the full menu' : 'Search ' + selectedLabel}
+                placeholder={category === 'all' ? 'Search the menu' : 'Search this category'}
+                onChange={(event) => searchFor(event.target.value)}
+                onKeyDown={(event) => { if (event.key === 'Escape') searchFor('') }} />
+              {query && <button type="button" aria-label="Clear search" onClick={() => { searchFor(''); search.current?.focus() }}>
+                <X size={17} aria-hidden="true" />
+              </button>}
+            </div>
           </div>
-        ) : (
-          <section className="romz-menu-empty">
-            <h2 className="font-headline">No items found</h2>
-            <p>Try another search or category.</p>
-            {page && !query ? <Link to="/menu">Browse full menu</Link> : (
-              <button type="button" onClick={() => { setQuery(''); chooseCategory('all'); setSearchOpen(true) }}>
-                Reset filters
-              </button>
-            )}
-          </section>
-        )}
-
-        {!page && (
-          <nav className="romz-menu-browse" aria-labelledby="menu-browse-title">
-            <h2 id="menu-browse-title" className="romz-menu-tag">Browse</h2>
-            {browseLinks.map(({ label, to }) => (
-              <Link key={to} to={to}>{label}<ChevronRight size={17} aria-hidden="true" /></Link>
+          <div className="romz-menu-hero-art" aria-hidden="true">
+            {photos.map((photo) => <img key={photo} src={'/optimized/products/' + photo + '.webp'} alt="" width="280" height="280" />)}
+          </div>
+        </header>
+        <nav ref={filters} className="romz-menu-filters" aria-label="Menu categories">
+          {categories.map(({ slug, name, icon: Icon }) => (
+            <Link key={slug} to={categoryLink(slug)} preventScrollReset
+              aria-current={category === slug ? 'page' : undefined}
+              onClick={(event) => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) revealResults() }}>
+              <Icon size={16} aria-hidden="true" />
+              <span>{name}</span>
+            </Link>
+          ))}
+        </nav>
+        <div className="romz-menu-results" aria-labelledby="menu-results-heading" id={category === 'quick-bites' ? 'food-combos' : undefined}>
+          <div className="romz-menu-results-heading">
+            <h2 id="menu-results-heading" className="font-headline">{term ? 'Search results' : page ? 'On the menu' : selectedLabel}</h2>
+            <span role="status" aria-live="polite">{count}</span>
+          </div>
+          {error && <p className="romz-menu-notice" role="status">Showing the saved ROMZ menu while live updates are unavailable.</p>}
+          {visible.length ? <div className="romz-menu-grid" aria-busy={loading} onFocusCapture={(event) => {
+            const control = event.target
+            if (!control.matches(':focus-visible')) return
+            const box = control.getBoundingClientRect()
+            const top = (filters.current?.getBoundingClientRect().bottom ?? 0) + 6
+            const bottom = (document.querySelector('.store-bag-bar')?.getBoundingClientRect().top ?? window.innerHeight) - 6
+            if (box.top < top) window.scrollBy({ top: box.top - top, behavior: 'instant' })
+            else if (box.bottom > bottom) window.scrollBy({ top: box.bottom - bottom, behavior: 'instant' })
+          }}>
+            {visible.map((item, index) => (
+              <MenuProductCard key={item.id} item={item} priority={index < 6} onPreview={() => openItem(index)} />
             ))}
-          </nav>
-        )}
+          </div> : <section className="romz-menu-empty">
+            <Search size={28} aria-hidden="true" />
+            <h3>No items found</h3>
+            <p>{term ? 'Try another item name or browse the full menu.' : 'Choose another category to keep browsing.'}</p>
+            {term && <button type="button" onClick={() => { searchFor(''); search.current?.focus() }}>Clear search</button>}
+            <Link to="/menu">Browse all items</Link>
+          </section>}
+        </div>
+        {currentIndex >= 0 && <MenuProductDialog items={visible} index={currentIndex} onIndex={openItem} onClose={closeItem} />}
       </div>
     </>
   )
