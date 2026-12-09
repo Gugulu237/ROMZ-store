@@ -1,15 +1,15 @@
 import type React from 'react'
 import { Helmet, HelmetProvider } from 'react-helmet-async'
-import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { SiteChrome } from './components/SiteChrome'
+import { PARTY_OFFERS } from './data/offers'
 import { buildWhatsAppLink } from './lib/whatsapp'
 import { formatXaf, useCart } from './store/cart'
 import { lazy, Suspense, useState, useRef, useEffect } from 'react'
 import { loadGoogleMaps } from './lib/gmaps'
 import { useForm } from 'react-hook-form'
 import { useAdmin } from './store/admin'
-import { X, MapPin, ShoppingBag, Scooter } from 'lucide-react'
+import { ArrowRight, CakeSlice, ChevronDown, IceCreamBowl, IceCreamCone, MapPin, Sandwich, ShoppingBag, Scooter, X } from 'lucide-react'
 
 const MenuPage = lazy(() => import('./pages/MenuPage').then((module) => ({ default: module.MenuPage })))
 
@@ -52,180 +52,9 @@ function getDeliveryEta(dest: google.maps.LatLng, cb: (text: string) => void) {
       })
       if (bestText) cb(bestText)
     }
-  )
+  ).catch(() => { /* ETA is optional when routing is unavailable. */ })
 }
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 32 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] as const } },
-} as const
-
-const HOME_PROMOS = [
-  {
-    title: 'Crispy Feast Pack',
-    href: '/offers/crispy-feast-pack',
-    src: '/optimized/promo-crispy-feast-pack-corrected.webp',
-    alt: 'ROMZ Crispy Feast Pack with crispy chicken, fries, milkshakes and combo price',
-    width: 1600,
-    height: 301,
-    featured: true,
-  },
-  {
-    title: 'Create Your Ice Cream',
-    href: '/ice-creams',
-    src: '/optimized/home-create-ice-cream.webp',
-    alt: 'Create your own ice cream at ROMZ',
-    width: 1200,
-    height: 560,
-    featured: true,
-  },
-  {
-    title: 'Family Pack',
-    href: '/offers/family-pack',
-    src: '/optimized/promo-family-pack-corrected.webp',
-    alt: 'ROMZ Family Pack with burgers, crispy chicken, fries and milkshakes',
-    width: 1600,
-    height: 1248,
-    featured: false,
-  },
-  {
-    title: 'Friends Combo',
-    href: '/offers/friends-combo',
-    src: '/optimized/promo-friends-combo-corrected.webp',
-    alt: 'ROMZ Friends Combo with burgers, fries and milkshakes',
-    width: 1600,
-    height: 1404,
-    featured: false,
-  },
-  {
-    title: 'Shawarma Party Pack',
-    href: '/offers/shawarma-party-pack',
-    src: '/optimized/promo-shawarma-party-pack-corrected.webp',
-    alt: 'ROMZ Shawarma Party Pack with shawarma, fries and milkshakes',
-    width: 1600,
-    height: 1143,
-    featured: false,
-  },
-  {
-    title: 'Sweet Together Pack',
-    href: '/offers/sweet-together-pack',
-    src: '/optimized/promo-sweet-together-pack-corrected.webp',
-    alt: 'ROMZ Sweet Together Pack with Swiss rolls and ice cream',
-    width: 1600,
-    height: 1143,
-    featured: false,
-  },
-  {
-    title: 'Ultimate ROMZ Party Pack',
-    href: '/offers/ultimate-romz-party-pack',
-    src: '/optimized/promo-ultimate-romz-party-pack-corrected.webp',
-    alt: 'ROMZ Ultimate Party Pack with burgers, shawarma, crispy chicken, fries, milkshakes and ice cream',
-    width: 1600,
-    height: 1248,
-    featured: true,
-  },
-] as const
-
-const PARTY_OFFERS = [
-  {
-    slug: 'world-cup-package',
-    title: 'World Cup Package',
-    shortDescription: 'A match-day dessert deal with milky popcorn, milkshakes and ice cream for sharing.',
-    image: '/optimized/promo-world-cup-package-corrected.webp',
-    alt: 'ROMZ World Cup Package with milky popcorn, milkshakes and ice cream',
-    width: 1600,
-    height: 382,
-    originalPriceXaf: 4500,
-    salePriceXaf: 4050,
-    savingsXaf: 450,
-    items: ['2 milky popcorn', '2 milkshakes', '2 ice creams with 2 scoops each'],
-  },
-  {
-    slug: 'crispy-feast-pack',
-    title: 'Crispy Feast Pack',
-    shortDescription: 'A crispy chicken, fries and milkshake pack built for a hungry group.',
-    image: '/optimized/promo-crispy-feast-pack-corrected.webp',
-    alt: 'ROMZ Crispy Feast Pack with crispy chicken, fries and milkshakes',
-    width: 1600,
-    height: 301,
-    originalPriceXaf: 14250,
-    salePriceXaf: 12800,
-    savingsXaf: 1450,
-    items: ['3 crispy chicken pieces', '3 fries', '3 milkshakes'],
-  },
-  {
-    slug: 'friends-combo',
-    title: 'Friends Combo',
-    shortDescription: 'An easy shareable combo for two friends craving burgers, fries, shakes and ice cream.',
-    image: '/optimized/promo-friends-combo-corrected.webp',
-    alt: 'ROMZ Friends Combo with burgers, fries, milkshakes and ice cream',
-    width: 1600,
-    height: 1404,
-    originalPriceXaf: 6500,
-    salePriceXaf: 5900,
-    savingsXaf: 600,
-    items: ['2 burgers', '2 fries', '2 milkshakes', '1 ice cream with 2 scoops'],
-  },
-  {
-    slug: 'shawarma-party-pack',
-    title: 'Shawarma Party Pack',
-    shortDescription: 'Beef shawarma and milkshakes for a quick, satisfying party order.',
-    image: '/optimized/promo-shawarma-party-pack-corrected.webp',
-    alt: 'ROMZ Shawarma Party Pack with beef shawarma and milkshakes',
-    width: 1600,
-    height: 1143,
-    originalPriceXaf: 8250,
-    salePriceXaf: 7400,
-    savingsXaf: 850,
-    items: ['3 beef shawarmas', '3 milkshakes'],
-  },
-  {
-    slug: 'sweet-together-pack',
-    title: 'Sweet Together Pack',
-    shortDescription: 'A dessert-first pack for sharing swiss rolls and creamy ice cream.',
-    image: '/optimized/promo-sweet-together-pack-corrected.webp',
-    alt: 'ROMZ Sweet Together Pack with swiss roll cakes and ice cream',
-    width: 1600,
-    height: 1143,
-    originalPriceXaf: 8000,
-    salePriceXaf: 7200,
-    savingsXaf: 800,
-    items: ['4 swiss roll cakes', '4 ice creams with 2 scoops each'],
-  },
-  {
-    slug: 'family-pack',
-    title: 'Family Pack',
-    shortDescription: 'A family-sized mix of burgers, crispy chicken, fries and milkshakes.',
-    image: '/optimized/promo-family-pack-corrected.webp',
-    alt: 'ROMZ Family Pack with burgers, crispy chicken, fries and milkshakes',
-    width: 1600,
-    height: 1248,
-    originalPriceXaf: 16000,
-    salePriceXaf: 14400,
-    savingsXaf: 1600,
-    items: ['4 burgers', '2 crispy chicken pieces', '4 fries', '4 milkshakes'],
-  },
-  {
-    slug: 'ultimate-romz-party-pack',
-    title: 'Ultimate ROMZ Party Pack',
-    shortDescription: 'The full ROMZ party spread with burgers, shawarma, crispy chicken, fries, shakes and ice cream.',
-    image: '/optimized/promo-ultimate-romz-party-pack-corrected.webp',
-    alt: 'ROMZ Ultimate Party Pack with burgers, shawarma, crispy chicken, fries, milkshakes and ice cream',
-    width: 1600,
-    height: 1248,
-    originalPriceXaf: 30500,
-    salePriceXaf: 27000,
-    savingsXaf: 3500,
-    items: [
-      '3 beef burgers',
-      '3 beef shawarmas',
-      '4 crispy chicken pieces',
-      '4 fries',
-      '4 milkshakes',
-      '4 ice creams with 2 scoops each',
-    ],
-  },
-] as const
 
 
 export default function App() {
@@ -235,25 +64,25 @@ export default function App() {
         defaultTitle="ROMZ | Ice Cream, Gelato & Fast Food in Bamenda"
         htmlAttributes={{ lang: 'en' }}
       >
-        <link rel="icon" type="image/png" href="/favicon.png" />
+        <link rel="icon" type="image/svg+xml" href="/brand/logomark-red.svg" />
       </Helmet>
       <BrowserRouter>
         <div className="min-h-dvh bg-white font-sans text-romz-text-dark">
           <Routes>
             <Route index element={<Home />} />
-            <Route
-              path="/menu"
-              element={(
-                <Suspense fallback={<div className="grid min-h-dvh place-items-center text-sm text-romz-text-gray">Loading menu…</div>}>
-                  <MenuPage />
-                </Suspense>
-              )}
-            />
+            <Route element={(
+              <Suspense fallback={<div role="status" className="grid min-h-dvh place-items-center text-sm text-romz-text-gray">Loading menu...</div>}>
+                <Outlet />
+              </Suspense>
+            )}>
+              <Route path="/menu" element={<MenuPage key="all" />} />
+              <Route path="/gelatos" element={<MenuPage key="gelatos" page="gelatos" />} />
+              <Route path="/quickbites" element={<MenuPage key="quick-bites" page="quick-bites" />} />
+              <Route path="/desserts" element={<MenuPage key="desserts" page="desserts" />} />
+            </Route>
             <Route path="/ice-creams" element={<IceCreamsPage />} />
+            <Route path="/offers" element={<OffersPage />} />
             <Route path="/offers/:offerSlug" element={<OfferPage />} />
-            <Route path="/gelatos" element={<GelatosPage />} />
-            <Route path="/quickbites" element={<DessertsPage />} />
-            <Route path="/desserts" element={<SweetsPage />} />
             <Route path="/experience" element={<Experience />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/admin/*" element={<AdminShell />} />
@@ -311,6 +140,19 @@ function LuxeH2({ children }: { children: React.ReactNode }) {
   )
 }
 
+const featuredPackPhotos: Partial<Record<string, string>> = {
+  'crispy-feast-pack': 'product-medium-crispy-chicken',
+  'friends-combo': 'product-beef-burger',
+  'family-pack': 'product-chicken-pops-fries',
+}
+
+const homeCategories = [
+  { path: '/ice-creams', label: 'Ice creams', icon: IceCreamCone },
+  { path: '/gelatos', label: 'Gelatos', icon: IceCreamBowl },
+  { path: '/quickbites', label: 'Quick bites', icon: Sandwich },
+  { path: '/desserts', label: 'Desserts & drinks', icon: CakeSlice },
+] as const
+
 function Home() {
   const navigate = useNavigate()
   const setOrderMode = useCart((s) => s.setOrderMode)
@@ -318,8 +160,13 @@ function Home() {
   const setSelectedBranchPhone = useCart((s) => s.setSelectedBranchPhone)
   const [pickupOpen, setPickupOpen] = useState(false)
   const [deliveryOpen, setDeliveryOpen] = useState(false)
-  const [chosenBranch, setChosenBranch] = useState<typeof ROMZ_BRANCHES[0] | null>(null)
-  const [deliveryAddress, setDeliveryAddress] = useState<string | null>(null)
+  function startPickup(branch: typeof ROMZ_BRANCHES[number]) {
+    setSelectedBranchPhone(branch.phone)
+    setOrderMode('venue')
+    setPickupOpen(false)
+    navigate('/menu')
+  }
+
   const localBusinessSchema = {
     '@context': 'https://schema.org',
     '@type': 'Restaurant',
@@ -350,159 +197,104 @@ function Home() {
         <script type="application/ld+json">{JSON.stringify(localBusinessSchema)}</script>
       </Helmet>
 
-      <section className="mb-7 text-center">
-        <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-romz-red">Two branches in Bamenda</div>
-        <h1 className="mx-auto mt-3 max-w-3xl font-headline text-4xl font-bold leading-[0.95] text-romz-text-dark sm:text-6xl">
-          Big cravings. Fresh flavour. Pure ROMZ.
-        </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-romz-text-gray sm:text-base">
-          Build your own ice cream or order gelato, crispy bites, burgers, wraps and desserts in a few taps.
-        </p>
-        <Link to="/menu" className="btn-blue mt-5 gap-2 px-6 py-3">Browse the full menu</Link>
+      <section className="store-hero" aria-labelledby="store-hero-title">
+        <div className="store-hero-copy">
+          <h1 id="store-hero-title" className="font-headline">Build your own<br />ice cream.</h1>
+          <p>Choose 2 or 3 flavours and up to 2 toppings.</p>
+          <p className="store-hero-price">From {formatXaf(1500)}</p>
+          <div className="store-hero-actions">
+            <Link className="store-primary" to="/menu">Browse menu <ArrowRight size={18} /></Link>
+            <Link className="store-secondary" to="/ice-creams">Build my cup</Link>
+          </div>
+        </div>
+        <div className="store-hero-photo">
+          <img src="/optimized/products/product-ice-cream.webp" alt="ROMZ ice cream cup with scoops, cookies and sprinkles" width="900" height="900" fetchPriority="high" />
+        </div>
       </section>
 
-      {/* Order mode toggle */}
-      <div className="mb-6 flex flex-col items-center gap-3">
-        <p className="font-alternate text-2xl italic text-romz-red">
-          Pick Your Treat
-        </p>
-        <div className="flex w-full max-w-xs items-center gap-3 sm:max-w-sm">
-          <button
-            onClick={() => setDeliveryOpen(true)}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-romz-red px-5 py-3 font-headline text-sm font-semibold tracking-tight text-white shadow-sm transition-all duration-200 hover:bg-romz-red-dark"
-          >
-            <Scooter size={16} />
-            Order Delivery
-          </button>
-          <span className="shrink-0 font-mono text-xs font-semibold text-romz-text-dark/40">OR</span>
-          <button
-            onClick={() => setPickupOpen(true)}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full border border-gray-300 bg-white px-5 py-3 font-headline text-sm font-semibold tracking-tight text-romz-text-dark/70 shadow-sm transition-all duration-200 hover:border-romz-red/40 hover:text-romz-text-dark"
-          >
-            <ShoppingBag size={15} />
-            Takeaway
-          </button>
+      <section className="store-section" aria-labelledby="category-title">
+        <h2 id="category-title" className="store-title font-headline">Shop by craving</h2>
+        <div className="store-categories">
+          {homeCategories.map(({ path, label, icon: Icon }) => (
+            <Link key={path} to={path}><Icon size={22} aria-hidden="true" /><span>{label}</span><ArrowRight size={16} aria-hidden="true" /></Link>
+          ))}
         </div>
+      </section>
 
-        {/* Confirmation chips */}
-        <AnimatePresence>
-          {deliveryAddress && (
-            <motion.div
-              key="delivery-chip"
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              className="flex max-w-xs items-center gap-1.5 rounded-full bg-romz-red/8 px-3 py-1.5"
-            >
-              <Scooter size={11} className="shrink-0 text-romz-red" />
-              <span className="truncate font-mono text-[11px] uppercase tracking-widest text-romz-red">
-                {deliveryAddress}
-              </span>
-            </motion.div>
-          )}
-          {chosenBranch && (
-            <motion.div
-              key="pickup-chip"
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              className="flex items-center gap-1.5 rounded-full bg-romz-red/8 px-3 py-1.5"
-            >
-              <MapPin size={11} className="text-romz-red" />
-              <span className="font-mono text-[11px] uppercase tracking-widest text-romz-red">
-                {chosenBranch.name}
-              </span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+      <section className="store-section" aria-labelledby="packs-title">
+        <div className="store-section-top"><h2 id="packs-title" className="store-title font-headline">Combo packs</h2><Link to="/offers">View all packs <ArrowRight size={16} /></Link></div>
+        <div className="store-packs">
+          {PARTY_OFFERS.filter((offer) => featuredPackPhotos[offer.slug]).map((offer) => (
+            <Link key={offer.slug} className="store-pack" to={'/offers/' + offer.slug}>
+              <img src={'/optimized/products/' + featuredPackPhotos[offer.slug] + '.webp'} alt="" loading="lazy" width="96" height="96" />
+              <div><h3>{offer.title}</h3><span>{formatXaf(offer.salePriceXaf)}</span></div><ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          ))}
+        </div>
+      </section>
 
-      {/* Pickup → branch map */}
-      <BranchPickerModal
-        open={pickupOpen}
-        onClose={() => setPickupOpen(false)}
-        onSelect={(branch) => { setChosenBranch(branch); setPickupOpen(false); setOrderMode('venue'); setSelectedBranchPhone(branch.phone); navigate('/menu') }}
-      />
+      <section className="store-section store-locations" aria-labelledby="locations-title">
+        <div className="store-section-top"><h2 id="locations-title" className="store-title font-headline">Pickup in Bamenda</h2><button type="button" onClick={() => setPickupOpen(true)}><MapPin size={16} /> Choose branch</button></div>
+        <div className="store-branches">{ROMZ_BRANCHES.map((branch) => (
+          <button type="button" key={branch.phone} onClick={() => startPickup(branch)}>
+            <MapPin size={22} aria-hidden="true" /><span><strong>{branch.name}</strong><small>Pick up here</small></span><ArrowRight size={17} aria-hidden="true" />
+          </button>
+        ))}</div>
+        <button type="button" className="store-delivery" onClick={() => setDeliveryOpen(true)}><Scooter size={19} /> Order delivery <ArrowRight size={16} /></button>
+      </section>
 
-      {/* Delivery → address search */}
-      <DeliveryAddressModal
-        open={deliveryOpen}
-        onClose={() => setDeliveryOpen(false)}
-        onConfirm={(addr) => { setDeliveryAddress(addr); setPrefilledAddress(addr); setOrderMode('delivery'); setDeliveryOpen(false); navigate('/menu') }}
-      />
-
-      <HomePromoGrid />
-
-      <HomeTestimonials />
+      <BranchPickerModal open={pickupOpen} onClose={() => setPickupOpen(false)} onSelect={startPickup} />
+      <DeliveryAddressModal open={deliveryOpen} onClose={() => setDeliveryOpen(false)} onConfirm={(address) => {
+        setPrefilledAddress(address)
+        setOrderMode('delivery')
+        setDeliveryOpen(false)
+        navigate('/menu')
+      }} />
     </PageShell>
   )
 }
 
-
-function HomePromoGrid() {
-  const [
-    crispyFeastPromo,
-    createIceCreamPromo,
-    familyPromo,
-    friendsPromo,
-    shawarmaPromo,
-    sweetPromo,
-    ultimatePromo,
-  ] = HOME_PROMOS
-
+function OffersPage() {
   return (
-    <section
-      className="mt-8 space-y-3 sm:space-y-4"
-      aria-label="ROMZ combo pack promotions"
+    <PageShell
+      title="Combo offers | ROMZ Bamenda"
+      description="Compare ROMZ combo offers in Bamenda, from ice cream and milkshake deals to crispy chicken, burgers and family packs."
     >
-      <HomePromoTile promo={crispyFeastPromo} priority />
-
-      <div className="grid gap-3 sm:gap-4 md:grid-cols-[1.65fr_1fr] md:items-start">
-        <HomePromoTile promo={friendsPromo} />
-        <div className="grid gap-3 sm:gap-4">
-          <HomePromoTile promo={shawarmaPromo} />
-          <HomePromoTile promo={sweetPromo} />
-        </div>
-      </div>
-
-      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 md:items-start">
-        <HomePromoTile promo={familyPromo} />
-        <HomePromoTile promo={ultimatePromo} />
-      </div>
-
-      <HomePromoTile promo={createIceCreamPromo} />
-    </section>
+      <h1 className="font-headline text-5xl font-extrabold uppercase leading-none sm:text-6xl">Combo offers</h1>
+      <ul className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-5">
+        {PARTY_OFFERS.map((offer, index) => (
+          <li key={offer.slug} className="min-w-0">
+            <Link
+              to={`/offers/${offer.slug}`}
+              className="group flex h-full items-center gap-3 rounded-2xl border border-gray-200 p-3 transition-colors hover:border-romz-red focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-romz-red sm:gap-4 sm:p-4"
+            >
+              <div className="size-20 shrink-0 overflow-hidden rounded-xl bg-gray-50 sm:size-24">
+                <img
+                  src={offer.image}
+                  alt=""
+                  width={offer.width}
+                  height={offer.height}
+                  loading={index < 2 ? 'eager' : 'lazy'}
+                  className={`size-full object-cover ${offer.width / offer.height < 2 ? 'scale-[2.6]' : ''}`}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-headline text-2xl font-extrabold leading-none sm:text-3xl">{offer.title}</h2>
+                <p className="mt-1.5 text-sm leading-snug text-romz-text-gray">{offer.shortDescription}</p>
+                <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-sm">
+                  <strong className="text-romz-red">{formatXaf(offer.salePriceXaf)}</strong>
+                  <span className="sr-only">Regular price</span>
+                  <s className="text-romz-text-gray">{formatXaf(offer.originalPriceXaf)}</s>
+                </p>
+              </div>
+              <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-romz-red" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </PageShell>
   )
 }
-
-
-function HomePromoTile({
-  promo,
-  priority = false,
-}: {
-  promo: (typeof HOME_PROMOS)[number]
-  priority?: boolean
-}) {
-  return (
-    <Link
-      to={promo.href}
-      aria-label={`View ${promo.title}`}
-      className="group block overflow-hidden rounded-[1.35rem] border border-gray-200 bg-white shadow-[0_10px_35px_rgba(26,26,26,0.06)] transition duration-300 hover:-translate-y-0.5 hover:border-romz-red/30 hover:shadow-[0_16px_45px_rgba(190,17,44,0.12)] sm:rounded-[1.75rem]"
-    >
-      <img
-        src={promo.src}
-        alt={promo.alt}
-        width={promo.width}
-        height={promo.height}
-        className="block h-auto w-full"
-        loading={priority ? 'eager' : 'lazy'}
-        decoding="async"
-        fetchPriority={priority ? 'high' : undefined}
-      />
-    </Link>
-  )
-}
-
 
 function OfferPage() {
   const { offerSlug } = useParams()
@@ -510,7 +302,7 @@ function OfferPage() {
   const [added, setAdded] = useState(false)
   const offer = PARTY_OFFERS.find((item) => item.slug === offerSlug)
 
-  if (!offer) return <Navigate to="/" replace />
+  if (!offer) return <Navigate to="/offers" replace />
 
   const siteOrigin = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, '')
   const offerUrl = `${siteOrigin}/offers/${offer.slug}`
@@ -540,6 +332,7 @@ function OfferPage() {
       id: `offer-${offer.slug}`,
       name: offer.title,
       priceXaf: offer.salePriceXaf,
+      imageUrl: offer.image,
       badge: `Save ${formatXaf(offer.savingsXaf)}`,
     })
     setAdded(true)
@@ -557,8 +350,8 @@ function OfferPage() {
 
       <article className="mx-auto max-w-5xl">
         <Link
-          to="/"
-          className="mb-5 inline-flex items-center rounded-full border border-gray-200 bg-white px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-romz-text-gray transition hover:border-romz-red/30 hover:text-romz-red"
+          to="/offers"
+          className="mb-5 inline-flex min-h-11 items-center rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-romz-text-dark transition hover:border-romz-red hover:text-romz-red"
         >
           Back to offers
         </Link>
@@ -642,24 +435,6 @@ function OfferPage() {
 }
 
 
-function HomeTestimonials() {
-  return (
-    <motion.section
-      variants={fadeUp}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.2 }}
-      className="mb-4 mt-6"
-    >
-      <div className="text-center">
-        <Link to="/experience" className="chip mx-auto inline-flex cursor-pointer transition-colors duration-200 hover:bg-romz-red/80 hover:text-white">
-          What guests say
-        </Link>
-      </div>
-    </motion.section>
-  )
-}
-
 /* ── Interactive Google Map (branch picker) ── */
 const DARK_MAP_STYLE: google.maps.MapTypeStyle[] = [
   { elementType: 'geometry', stylers: [{ color: '#1a1a2e' }] },
@@ -678,7 +453,8 @@ const DARK_MAP_STYLE: google.maps.MapTypeStyle[] = [
 function BranchMap({ onMarkerClick }: { onMarkerClick: (branch: typeof ROMZ_BRANCHES[0]) => void }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const cbRef = useRef(onMarkerClick)
-  cbRef.current = onMarkerClick
+  const [failed, setFailed] = useState(false)
+  useEffect(() => { cbRef.current = onMarkerClick }, [onMarkerClick])
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -700,8 +476,8 @@ function BranchMap({ onMarkerClick }: { onMarkerClick: (branch: typeof ROMZ_BRAN
           el.style.cssText = 'position:absolute;cursor:pointer;transform:translate(-50%,-100%);user-select:none;'
           el.innerHTML = `
             <div style="display:flex;flex-direction:column;align-items:center;">
-              <div style="width:54px;height:54px;background:#BE112C;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 4px 20px rgba(190,17,44,0.6);">
-                <img src="/optimized/romz-logo-marker.webp" style="width:42px;height:42px;object-fit:contain;" draggable="false" />
+              <div style="width:54px;height:54px;background:#fff;border-radius:50%;border:3px solid #BE112C;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 4px 20px rgba(190,17,44,0.6);">
+                <img src="/brand/logomark-red.svg" alt="" style="width:38px;height:38px;object-fit:contain;" draggable="false" />
               </div>
               <div style="width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:13px solid #BE112C;margin-top:-1px;filter:drop-shadow(0 3px 3px rgba(190,17,44,0.35));"></div>
             </div>`
@@ -779,398 +555,220 @@ function BranchMap({ onMarkerClick }: { onMarkerClick: (branch: typeof ROMZ_BRAN
                   dirRenderer.setDirections(result)
                 }
               }
-            )
+            ).catch(() => { /* Directions are optional. */ })
           })
         })
         map.controls[google.maps.ControlPosition.RIGHT_BOTTOM].push(geoBtn)
       }
-    })
+    }).catch(() => { if (mounted) setFailed(true) })
 
     return () => {
       mounted = false
       overlays.forEach(o => o.setMap(null))
+      dirRenderer?.setMap(null)
     }
   }, [])
 
-  return <div ref={containerRef} className="w-full h-full" />
+  return failed ? null : <div ref={containerRef} aria-label="Pickup branch map" className="mt-4 h-48 w-full overflow-hidden rounded-xl" />
 }
 
-/* ── Branch Picker Modal ── */
-function BranchPickerModal({
-  open,
-  onClose,
-  onSelect,
-}: {
+function useAvailableMaps(open: boolean) {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    if (!open || !import.meta.env.VITE_GOOGLE_MAPS_API_KEY) return
+    let active = true
+    const mapsWindow = window as Window & { gm_authFailure?: () => void }
+    const previousAuthFailure = mapsWindow.gm_authFailure
+    const handleAuthFailure = () => {
+      active = false
+      setReady(false)
+      previousAuthFailure?.()
+    }
+    mapsWindow.gm_authFailure = handleAuthFailure
+    loadGoogleMaps().then(() => {
+      if (active) setReady(typeof google !== 'undefined' && typeof google.maps?.Map === 'function')
+    }).catch(() => { if (active) setReady(false) })
+    return () => {
+      active = false
+      if (mapsWindow.gm_authFailure === handleAuthFailure) mapsWindow.gm_authFailure = previousAuthFailure
+    }
+  }, [open])
+  return ready
+}
+
+function LocationSheet({ title, onClose, children }: {
+  title: string
+  onClose: () => void
+  children: React.ReactNode
+}) {
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    panel.current?.focus()
+    return () => {
+      document.body.style.overflow = overflow
+      previousFocus?.focus({ preventScroll: true })
+    }
+  }, [])
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-end bg-black/45 md:items-stretch"
+      onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <div role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={panel}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') { event.preventDefault(); onClose() }
+          if (event.key !== 'Tab') return
+          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), a[href], input:not(:disabled), [tabindex="0"]',
+          )).filter((element) => element.getClientRects().length > 0)
+          const first = controls[0]
+          const last = controls[controls.length - 1]
+          if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) {
+            event.preventDefault()
+            last?.focus()
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault()
+            first?.focus()
+          }
+        }}
+        className="flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl outline-none md:max-h-[100dvh] md:w-[460px] md:rounded-l-3xl md:rounded-tr-none">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-5 py-3">
+          <h2 className="font-headline text-3xl font-bold text-romz-text-dark">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close"
+            className="flex size-11 items-center justify-center rounded-full bg-gray-100"><X size={19} /></button>
+        </header>
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
+      </div>
+    </div>
+  )
+}
+
+function BranchPickerModal({ open, onClose, onSelect }: {
   open: boolean
   onClose: () => void
   onSelect: (branch: typeof ROMZ_BRANCHES[0]) => void
 }) {
-  const [activeBranch, setActiveBranch] = useState<typeof ROMZ_BRANCHES[0] | null>(null)
-  const handleClose = () => {
-    setActiveBranch(null)
-    onClose()
-  }
-
+  const ready = useAvailableMaps(open)
+  const [highlight, setHighlight] = useState('')
+  if (!open) return null
   return (
-    <AnimatePresence>
-      {open && (
-        <>
-          {/* Backdrop */}
-          <motion.div
-            key="branch-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
-            onClick={handleClose}
-          />
-
-          {/* Sheet */}
-          <motion.div
-            key="branch-sheet"
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', stiffness: 360, damping: 36 }}
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88vh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl md:inset-y-0 md:right-0 md:left-auto md:bottom-0 md:w-[460px] md:max-h-none md:rounded-l-3xl md:rounded-tr-none"
-          >
-            {/* Header */}
-            <div className="shrink-0 bg-romz-red px-5 py-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">
-                    Takeaway
-                  </p>
-                  <h2 className="font-headline text-xl font-bold text-white">
-                    Select Location
-                  </h2>
-                </div>
-                <button
-                  onClick={handleClose}
-                  aria-label="Close"
-                  className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-
-              {/* Location bar */}
-              <div className="mt-3 flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-2.5">
-                <MapPin size={14} className="shrink-0 text-white/70" />
-                <span className="flex-1 font-sans text-sm text-white/90">Bamenda, Cameroon</span>
-              </div>
-            </div>
-
-            {/* Interactive MapLibre map */}
-            <div className="shrink-0 overflow-hidden" style={{ height: 240 }}>
-              <BranchMap onMarkerClick={setActiveBranch} />
-            </div>
-
-            {/* Branch detail — shown only after a pin is tapped */}
-            <div className="flex-1 overflow-y-auto">
-              <AnimatePresence mode="wait">
-                {!activeBranch ? (
-                  <motion.div
-                    key="hint"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="flex flex-col items-center justify-center gap-2 px-5 py-10 text-center"
-                  >
-                    <MapPin size={28} className="text-romz-red/25" />
-                    <p className="font-mono text-xs uppercase tracking-widest text-romz-text-dark/40">
-                      Tap a pin on the map to select your branch
-                    </p>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key={activeBranch.name}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 10 }}
-                    className="flex flex-col"
-                  >
-                    {/* Branch details + CTA */}
-                    <div className="flex items-center justify-between gap-4 px-5 py-5">
-                      <div className="flex items-start gap-3">
-                        <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-romz-red/10">
-                          <MapPin size={15} className="text-romz-red" />
-                        </div>
-                        <div>
-                          <div className="font-headline text-base font-bold text-romz-text-dark">
-                            {activeBranch.name}
-                          </div>
-                          <div className="mt-0.5 font-sans text-xs text-romz-text-dark/55">
-                            {activeBranch.area}
-                          </div>
-                          <div className="mt-1.5 flex items-center gap-1.5">
-                            {activeBranch === ROMZ_BRANCHES[0] && (
-                              <span className="ml-1 rounded-full bg-romz-red/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest text-romz-red">
-                                Flagship
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => onSelect(activeBranch)}
-                        className="shrink-0 rounded-full bg-romz-red px-4 py-2 font-headline text-sm font-semibold text-white shadow-sm transition-all hover:bg-romz-red/90 active:scale-95"
-                      >
-                        Order Here
-                      </button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+    <LocationSheet title="Choose a pickup branch" onClose={onClose}>
+      <div className="grid gap-2">
+        {ROMZ_BRANCHES.map((branch) => (
+          <button key={branch.phone} type="button" onClick={() => onSelect(branch)}
+            className={`flex items-center gap-3 rounded-2xl border p-4 text-left hover:border-romz-red focus-visible:outline-romz-red ${highlight === branch.phone ? 'border-romz-red bg-romz-red/5' : 'border-gray-200'}`}>
+            <MapPin size={19} className="shrink-0 text-romz-red" />
+            <span className="min-w-0 flex-1"><strong className="block">{branch.name}</strong><span className="text-sm text-romz-text-gray">{branch.area}</span></span>
+            <span aria-hidden="true" className="text-romz-red">→</span>
+          </button>
+        ))}
+      </div>
+      {ready && <BranchMap onMarkerClick={(branch) => setHighlight(branch.phone)} />}
+    </LocationSheet>
   )
 }
 
-/* ── Delivery Address Modal (Google Maps JS API + Places Autocomplete) ── */
-function DeliveryAddressModal({
-  open,
-  onClose,
-  onConfirm,
-}: {
+function DeliveryAddressModal({ open, onClose, onConfirm }: {
   open: boolean
   onClose: () => void
   onConfirm: (address: string) => void
 }) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const mapContainerRef = useRef<HTMLDivElement>(null)
-  const mapInstanceRef = useRef<google.maps.Map | null>(null)
-  const markerRef = useRef<google.maps.Marker | null>(null)
-  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null)
+  if (!open) return null
+  return <LocationSheet title="Delivery address" onClose={onClose}><DeliveryAddressForm onConfirm={onConfirm} /></LocationSheet>
+}
+
+function DeliveryAddressForm({ onConfirm }: { onConfirm: (address: string) => void }) {
+  const ready = useAvailableMaps(true)
+  const [failed, setFailed] = useState(false)
   const [address, setAddress] = useState('')
-  const [etaText, setEtaText] = useState<string | null>(null)
+  const [eta, setEta] = useState('')
+  const [geoStatus, setGeoStatus] = useState('')
   const [locating, setLocating] = useState(false)
-  const [geoError, setGeoError] = useState<string | null>(null)
-  const handleClose = () => {
-    setAddress('')
-    setEtaText(null)
+  const input = useRef<HTMLInputElement>(null)
+  const mapContainer = useRef<HTMLDivElement>(null)
+  const map = useRef<google.maps.Map | null>(null)
+  const marker = useRef<google.maps.Marker | null>(null)
+  const request = useRef(0)
+
+  function showLocation(position: google.maps.LatLng, label: string) {
+    const current = ++request.current
+    setAddress(label)
+    setEta('')
     setLocating(false)
-    setGeoError(null)
-    if (inputRef.current) inputRef.current.value = ''
-    mapInstanceRef.current = null
-    markerRef.current = null
-    autocompleteRef.current = null
-    onClose()
+    setGeoStatus('')
+    map.current?.panTo(position)
+    map.current?.setZoom(16)
+    marker.current?.setPosition(position)
+    marker.current?.setVisible(true)
+    getDeliveryEta(position, (text) => { if (current === request.current) setEta(text) })
   }
 
-  const handleUseLocation = () => {
-    if (!navigator.geolocation) return
-    setLocating(true)
-    setGeoError(null)
-
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          await loadGoogleMaps()
-          const latLng = new google.maps.LatLng(pos.coords.latitude, pos.coords.longitude)
-
-          // Move map immediately — don't wait for geocoding
-          mapInstanceRef.current?.panTo(latLng)
-          mapInstanceRef.current?.setZoom(16)
-          markerRef.current?.setPosition(latLng)
-          markerRef.current?.setVisible(true)
-
-          new google.maps.Geocoder().geocode({ location: latLng }, (results, status) => {
-            setLocating(false)
-            const label =
-              status === 'OK' && results?.[0]
-                ? results[0].formatted_address
-                : `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`
-            setAddress(label)
-            if (inputRef.current) inputRef.current.value = label
-            getDeliveryEta(latLng, setEtaText)
-          })
-        } catch {
-          setLocating(false)
-          setGeoError('Could not load map. Try searching manually.')
-        }
-      },
-      (err) => {
-        setLocating(false)
-        setGeoError(
-          err.code === 1
-            ? 'Location access denied — allow it in your browser (lock icon in address bar).'
-            : err.code === 2
-            ? 'Location unavailable — check Windows Settings → Privacy → Location is enabled.'
-            : 'Location timed out — check your connection or search manually.'
-        )
-      },
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
-    )
-  }
-
-  // Init map + Places Autocomplete once the DOM is ready
   useEffect(() => {
-    if (!open) return
+    if (!ready || !input.current || !mapContainer.current) return
+    let listener: google.maps.MapsEventListener | undefined
     let mounted = true
-    const timer = setTimeout(() => {
-      if (!mounted || !mapContainerRef.current || !inputRef.current) return
-      loadGoogleMaps().then(() => {
-        if (!mounted || !mapContainerRef.current || !inputRef.current) return
-
-        const map = new google.maps.Map(mapContainerRef.current, {
-          center: { lat: 5.9634, lng: 10.1416 },
-          zoom: 13,
-          mapTypeControl: false,
-          streetViewControl: false,
-          fullscreenControl: false,
-        })
-        mapInstanceRef.current = map
-
-        const marker = new google.maps.Marker({ map, visible: false })
-        markerRef.current = marker
-
-        const ac = new google.maps.places.Autocomplete(inputRef.current, {
-          componentRestrictions: { country: 'cm' },
-          fields: ['geometry', 'formatted_address', 'name'],
-        })
-        autocompleteRef.current = ac
-
-        ac.addListener('place_changed', () => {
-          const place = ac.getPlace()
-          if (!place.geometry?.location) return
-          const label = place.formatted_address ?? place.name ?? ''
-          setAddress(label)
-          map.panTo(place.geometry.location)
-          map.setZoom(16)
-          marker.setPosition(place.geometry.location)
-          marker.setVisible(true)
-          getDeliveryEta(place.geometry.location, setEtaText)
-        })
+    loadGoogleMaps().then(() => {
+      if (!mounted || !mapContainer.current || !input.current) return
+      map.current = new google.maps.Map(mapContainer.current, {
+        center: { lat: 5.9634, lng: 10.1416 }, zoom: 13, mapTypeControl: false, streetViewControl: false, fullscreenControl: false,
       })
-    }, 100)
-    return () => { mounted = false; clearTimeout(timer) }
-  }, [open])
+      marker.current = new google.maps.Marker({ map: map.current, visible: false })
+      const autocomplete = new google.maps.places.Autocomplete(input.current, {
+        componentRestrictions: { country: 'cm' }, fields: ['geometry', 'formatted_address', 'name'],
+      })
+      listener = autocomplete.addListener('place_changed', () => {
+        const place = autocomplete.getPlace()
+        if (place.geometry?.location) showLocation(place.geometry.location, place.formatted_address || place.name || input.current?.value || '')
+      })
+    }).catch(() => { if (mounted) setFailed(true) })
+    return () => {
+      mounted = false
+      request.current += 1
+      listener?.remove()
+      marker.current?.setMap(null)
+      map.current = null
+    }
+  }, [ready])
+
+  function useLocation() {
+    if (!navigator.geolocation) return
+    const current = ++request.current
+    setGeoStatus('')
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      if (current !== request.current) return
+      const position = new google.maps.LatLng(coords.latitude, coords.longitude)
+      let label = `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`
+      try {
+        const { results } = await new google.maps.Geocoder().geocode({ location: position })
+        label = results[0]?.formatted_address || label
+      } catch { /* Coordinates remain usable for delivery. */ }
+      if (current === request.current) showLocation(position, label)
+    }, () => {
+      if (current !== request.current) return
+      setLocating(false)
+      setGeoStatus('Type your address or a nearby landmark to continue.')
+    }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 })
+  }
 
   return (
-    <AnimatePresence>
-      {open && (
-        <>
-          <motion.div
-            key="delivery-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
-            onClick={handleClose}
-          />
-
-          <motion.div
-            key="delivery-sheet"
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', stiffness: 360, damping: 36 }}
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92vh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl md:inset-y-0 md:right-0 md:left-auto md:bottom-0 md:w-[460px] md:max-h-none md:rounded-l-3xl md:rounded-tr-none"
-          >
-            {/* Header */}
-            <div className="shrink-0 bg-romz-red px-5 py-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">Order Delivery</p>
-                  <h2 className="font-headline text-xl font-bold text-white">Add Delivery Address</h2>
-                </div>
-                <button onClick={handleClose} aria-label="Close"
-                  className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25">
-                  <X size={16} />
-                </button>
-              </div>
-            </div>
-
-            {/* Search input — Google Places Autocomplete attaches here */}
-            <div className="shrink-0 px-5 pt-5 pb-3">
-              <div className="mb-2 flex items-center justify-between">
-                <label className="font-headline text-sm font-semibold text-romz-text-dark">
-                  Search location <span className="text-romz-red">*</span>
-                </label>
-                {typeof navigator !== 'undefined' && navigator.geolocation && (
-                  <button
-                    onClick={handleUseLocation}
-                    disabled={locating}
-                    className="flex items-center gap-1.5 rounded-full border border-romz-red/25 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-romz-red transition-all hover:bg-romz-red/5 disabled:opacity-50"
-                  >
-                    {locating ? (
-                      <svg className="animate-spin" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
-                    ) : (
-                      <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>
-                    )}
-                    Use my location
-                  </button>
-                )}
-              </div>
-              {geoError && (
-                <p className="mb-2 rounded-xl bg-red-50 px-3 py-2 font-mono text-[11px] text-red-600">{geoError}</p>
-              )}
-              <div className="relative">
-                <input
-                  ref={inputRef}
-                  onChange={() => { setAddress(''); setEtaText(null); setGeoError(null) }}
-                  placeholder="Quarter, street or landmark in Bamenda…"
-                  className="w-full rounded-2xl border border-gray-200 bg-gray-50 py-3.5 pl-4 pr-11 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50 focus:bg-white"
-                />
-                <div className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-romz-text-dark/35">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                </div>
-              </div>
-            </div>
-
-            {/* Scrollable body: Google Map + ETA chip + manual address field */}
-            <div className="flex-1 overflow-y-auto">
-              <div ref={mapContainerRef} className="w-full" style={{ height: 300 }} />
-
-              {etaText && (
-                <div className="mx-5 mt-4 flex items-center gap-2.5 rounded-2xl bg-green-50 px-4 py-3">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                  <span className="font-mono text-xs text-green-700">{etaText} estimated delivery</span>
-                </div>
-              )}
-
-              <div className="space-y-3 px-5 py-5">
-                <p className="text-xs text-romz-text-dark/50">
-                  Can't find your address?{' '}
-                  <span className="font-semibold text-romz-red">Enter below.</span>
-                </p>
-                <div>
-                  <label className="mb-1.5 block font-headline text-xs font-semibold text-romz-text-dark">
-                    Address <span className="text-romz-red">*</span>
-                  </label>
-                  <input
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Quarter, street or landmark…"
-                    className="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50 focus:bg-white"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Footer CTA */}
-            <div className="shrink-0 border-t border-gray-100 bg-white px-5 py-4">
-              <button
-                disabled={!address.trim()}
-                onClick={() => { onConfirm(address.trim()); handleClose() }}
-                className="btn-blue w-full py-3.5 text-sm disabled:opacity-40"
-              >
-                Continue
-              </button>
-              <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-widest text-romz-text-dark/35">
-                Delivering within Bamenda area
-              </p>
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+    <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); if (address.trim()) onConfirm(address.trim()) }}>
+      <label className="text-sm font-semibold">Address in Bamenda
+        <input ref={input} required value={address} autoComplete="street-address" placeholder="Quarter, street or nearby landmark"
+          onChange={(event) => { request.current += 1; setAddress(event.target.value); setEta(''); setGeoStatus(''); setLocating(false) }}
+          className="mt-2 min-h-12 w-full rounded-xl border border-gray-300 px-3 text-base font-normal" />
+      </label>
+      {ready && !failed && navigator.geolocation &&
+        <button type="button" disabled={locating} onClick={useLocation}
+          className="flex min-h-11 w-fit items-center gap-2 font-semibold text-romz-red"><MapPin size={16} />{locating ? 'Finding your location…' : 'Use my location'}</button>}
+      {(geoStatus || eta) && <p role="status" className="text-sm text-romz-text-gray">{geoStatus || `Estimated drive: ${eta}`}</p>}
+      <button type="submit" disabled={!address.trim()} className="btn-blue w-full disabled:opacity-45">Continue</button>
+      {ready && !failed && <div ref={mapContainer} className="mt-2 h-44 w-full rounded-xl" />}
+    </form>
   )
 }
+
 
 const CONFIGURATOR_DATA = {
   flavors: {
@@ -1207,503 +805,171 @@ const CONFIGURATOR_DATA = {
   ],
 }
 
-function IceCreamsPage() {
-  const addCustom = useCart((s) => s.addCustom)
-  const defaultServer = { id: 'custom-creation', name: 'Custom Scoop Selection', priceXaf: 1500 }
-  const [selectedServer] = useState<{ id: string; name: string; priceXaf: number }>(defaultServer)
-  const [selectedFlavors, setSelectedFlavors] = useState<string[]>([])
-  const iceCreamPrice = selectedFlavors.length === 3 ? 2000 : 1500
-  const [selectedToppings, setSelectedToppings] = useState<string[]>([])
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
-  const [isSuccess, setIsSuccess] = useState(false)
+type FlavourFamily = keyof typeof CONFIGURATOR_DATA.flavors
 
-  const toggleItem = (list: string[], item: string, limit: number, setter: (val: string[]) => void) => {
-    if (list.includes(item)) {
-      setter(list.filter((x) => x !== item))
-      setErrorMsg(null)
-    } else {
-      if (list.length < limit) {
-        setter([...list, item])
-        setErrorMsg(null)
-      } else {
-        setErrorMsg(`You can only choose up to ${limit} items.`)
-        setTimeout(() => setErrorMsg(null), 2500)
-      }
-    }
+const flavourFamilies: { id: FlavourFamily; label: string }[] = [
+  { id: 'Beans', label: 'Classics' },
+  { id: 'Fruits', label: 'Fruit' },
+  { id: 'Nuts', label: 'Nuts' },
+  { id: 'Assorted', label: 'Specials' },
+]
+
+function toppingLabel(topping: string) {
+  return topping.slice(topping.indexOf(' ') + 1)
+}
+
+function IceCreamsPage() {
+  const addCustom = useCart((state) => state.addCustom)
+  const [family, setFamily] = useState<FlavourFamily>('Beans')
+  const [flavours, setFlavours] = useState<string[]>([])
+  const [toppings, setToppings] = useState<string[]>([])
+  const [added, setAdded] = useState(false)
+  const price = flavours.length === 3 ? 2000 : 1500
+
+  function toggle(name: string, kind: 'flavour' | 'topping') {
+    const update = kind === 'flavour' ? setFlavours : setToppings
+    const limit = kind === 'flavour' ? 3 : 2
+    setAdded(false)
+    update(current => {
+      if (current.includes(name)) return current.filter(item => item !== name)
+      return current.length < limit ? [...current, name] : current
+    })
   }
 
-  const handleAdd = () => {
-    if (!selectedServer || selectedFlavors.length < 2) {
-      setErrorMsg('Choose at least 2 flavours to continue.')
-      return
-    }
-    addCustom({ ...selectedServer, priceXaf: iceCreamPrice }, {
-      server: selectedServer.name,
-      flavors: selectedFlavors,
-      toppings: selectedToppings,
-    })
-    setSelectedFlavors([])
-    setSelectedToppings([])
-    setIsSuccess(true)
-    setTimeout(() => setIsSuccess(false), 2000)
+  function addToOrder() {
+    if (flavours.length < 2) return
+    const name = 'Custom Scoop Selection'
+    addCustom(
+      { id: 'custom-creation', name, priceXaf: price },
+      { server: name, flavors: flavours, toppings },
+    )
+    setFlavours([])
+    setToppings([])
+    setAdded(true)
   }
 
   return (
     <PageShell
       title="Build Your Own Ice Cream | ROMZ"
-      description="Create your perfect artisan ice cream. Pick two flavors and two toppings."
+      description="Choose two or three ice cream flavours and up to two toppings at ROMZ."
     >
-      <section className="overflow-hidden rounded-luxeLg border border-gray-200">
-        <img
-          src="/optimized/home-create-ice-cream.webp"
-          alt="Create your own ice cream at ROMZ"
-          width="1200"
-          height="560"
-          className="w-full"
-          fetchPriority="high"
-        />
-      </section>
-
-      <div className="relative mx-auto max-w-4xl py-12 px-4">
-        {/* Faint background illustrations */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          {/* Ice cream cone with top hat — top right */}
-          <svg className="absolute -right-4 top-0 w-48 opacity-[0.06] text-romz-red" viewBox="0 0 100 170" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="33" y="8" width="34" height="24" rx="2"/>
-            <ellipse cx="50" cy="32" rx="22" ry="5"/>
-            <line x1="33" y1="24" x2="67" y2="24"/>
-            <circle cx="50" cy="60" r="22"/>
-            <path d="M28 72 L50 155 L72 72"/>
-            <line x1="34" y1="90" x2="66" y2="90"/>
-            <line x1="38" y1="108" x2="63" y2="108"/>
-            <line x1="43" y1="126" x2="58" y2="126"/>
-          </svg>
-
-          {/* Burger with sunglasses — middle left */}
-          <svg className="absolute -left-6 top-1/3 w-52 opacity-[0.06] text-romz-red" viewBox="0 0 120 110" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M18 50 Q18 14 60 14 Q102 14 102 50"/>
-            <line x1="18" y1="50" x2="102" y2="50"/>
-            <rect x="28" y="26" width="22" height="14" rx="7"/>
-            <rect x="70" y="26" width="22" height="14" rx="7"/>
-            <line x1="50" y1="33" x2="70" y2="33"/>
-            <line x1="18" y1="33" x2="28" y2="33"/>
-            <line x1="92" y1="33" x2="102" y2="33"/>
-            <path d="M14 60 Q30 52 46 60 Q62 52 78 60 Q94 52 106 60"/>
-            <rect x="16" y="63" width="88" height="13" rx="5"/>
-            <path d="M16 76 L16 88 Q16 100 60 100 Q104 100 104 88 L104 76"/>
-          </svg>
-
-          {/* Scissors — bottom right */}
-          <svg className="absolute right-4 bottom-32 w-36 opacity-[0.06] text-romz-red" viewBox="0 0 100 130" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="28" cy="95" r="16"/>
-            <circle cx="72" cy="95" r="16"/>
-            <line x1="28" y1="79" x2="50" y2="48"/>
-            <line x1="72" y1="79" x2="50" y2="48"/>
-            <line x1="50" y1="48" x2="20" y2="8"/>
-            <line x1="50" y1="48" x2="80" y2="8"/>
-            <circle cx="50" cy="48" r="4" fill="currentColor"/>
-          </svg>
-
-          {/* Popped soda can — bottom left */}
-          <svg className="absolute left-8 bottom-16 w-32 opacity-[0.06] text-romz-red" viewBox="0 0 80 140" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M14 45 L14 118 Q14 132 40 132 Q66 132 66 118 L66 45"/>
-            <ellipse cx="40" cy="45" rx="26" ry="9"/>
-            <path d="M36 40 L34 26 Q33 20 40 21 Q47 22 46 28 L44 40"/>
-            <circle cx="40" cy="14" r="3.5"/>
-            <circle cx="28" cy="6" r="2.5"/>
-            <circle cx="52" cy="9" r="2.5"/>
-            <circle cx="33" cy="1" r="2"/>
-            <circle cx="48" cy="3" r="1.5"/>
-            <line x1="14" y1="58" x2="66" y2="58"/>
-            <line x1="14" y1="108" x2="66" y2="108"/>
-          </svg>
+      <header className="mb-6 flex items-center justify-between gap-2 overflow-hidden rounded-2xl bg-rose-50 pl-4 pr-1 sm:mb-8 sm:pl-8 sm:pr-4">
+        <div className="min-w-0 py-5">
+          <h1 className="max-w-[11ch] font-headline text-4xl font-extrabold uppercase leading-none sm:max-w-none sm:text-6xl">
+            Build your own ice cream
+          </h1>
+          <p className="mt-2 text-sm text-romz-text-gray sm:text-base">
+            Two flavours for {formatXaf(1500)} or three for {formatXaf(2000)}.
+          </p>
         </div>
-
-        <div className="mt-12 space-y-16">
-          {/* Step 1: Flavors */}
-          <section>
-            <div className="mb-6 flex items-center gap-3">
-              <span className="flex size-8 items-center justify-center rounded-full bg-romz-red text-white font-mono text-sm">1</span>
-              <h3 className="font-headline text-xl font-bold">Pick 2 – 3 Flavors</h3>
+        <img
+          src="/optimized/products/product-ice-cream.webp"
+          alt="ROMZ ice cream cup with sprinkles and chocolate biscuits"
+          width="900" height="900"
+          className="w-[32%] max-w-48 shrink-0 object-contain"
+        />
+      </header>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.45fr)] lg:gap-10">
+        <div className="min-w-0">
+          <section aria-labelledby="flavour-title">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 id="flavour-title" className="font-headline text-2xl font-extrabold uppercase sm:text-3xl">Pick your flavours</h2>
+              <span className="shrink-0 text-sm tabular-nums text-romz-text-gray" aria-live="polite">{flavours.length} of 3</span>
             </div>
-            <div className="space-y-6">
-              {Object.entries(CONFIGURATOR_DATA.flavors).map(([cat, list]) => (
-                <div key={cat}>
-                  <div className="mb-4 flex items-center justify-between gap-3">
-                    <div className="inline-flex rounded-full bg-romz-red px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-white">
-                      {cat} flavors
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                    {list.map((flavor, flavorIndex) => {
-                      const active = selectedFlavors.includes(flavor.name)
-                      const shouldLoadImmediately = cat === 'Nuts' && flavorIndex < 4
-
-                      return (
-                      <button
-                        key={flavor.name}
-                        onClick={() => toggleItem(selectedFlavors, flavor.name, 3, setSelectedFlavors)}
-                        aria-pressed={active}
-                        className={`group overflow-hidden rounded-[1.5rem] border bg-white text-left transition-all ${
-                          active
-                            ? 'border-romz-red text-romz-red shadow-[0_14px_32px_rgba(250,1,43,0.16)]'
-                            : 'border-gray-100 text-romz-text-dark shadow-[0_8px_24px_rgba(26,26,26,0.05)] hover:-translate-y-0.5 hover:border-romz-red/30 hover:shadow-[0_14px_32px_rgba(250,1,43,0.09)]'
-                        }`}
-                      >
-                        <span
-                          className={`relative block aspect-square w-full overflow-hidden ${
-                            active
-                              ? 'ring-4 ring-inset ring-romz-red'
-                              : ''
-                          }`}
-                        >
-                          <img
-                            src={flavor.image}
-                            alt={`${flavor.name} ice cream flavor`}
-                            width="420"
-                            height="420"
-                            loading={shouldLoadImmediately ? 'eager' : 'lazy'}
-                            decoding="async"
-                            className="size-full object-cover transition duration-500 group-hover:scale-[1.06]"
-                          />
-                          <span className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 to-transparent" />
-                          {active && (
-                            <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-full border-2 border-white bg-romz-red text-xs font-bold text-white shadow-lg">
-                              ✓
-                            </span>
-                          )}
-                        </span>
-                        <span className="block min-h-12 px-3 py-3 text-center font-headline text-sm font-bold leading-tight">
-                          {flavor.name}
-                        </span>
-                      </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Step 2: Toppings */}
-          <section>
-            <div className="mb-6 flex items-center gap-3">
-              <span className="flex size-8 items-center justify-center rounded-full bg-romz-red text-white font-mono text-sm">2</span>
-              <h3 className="font-headline text-xl font-bold">Any 2 toppings</h3>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {CONFIGURATOR_DATA.toppings.map((t) => (
+            <div role="group" aria-label="Flavour families" className="mt-3 flex flex-wrap gap-1.5">
+              {flavourFamilies.map(({ id, label }) => (
                 <button
-                  key={t}
-                  onClick={() => toggleItem(selectedToppings, t, 2, setSelectedToppings)}
-                  aria-pressed={selectedToppings.includes(t)}
-                  className={`rounded-full border px-4 py-2 text-sm md:px-8 md:py-4 md:text-lg font-medium transition-all ${
-                    selectedToppings.includes(t)
-                      ? 'bg-romz-red border-romz-red text-white shadow-md'
-                      : 'bg-white border-gray-200 text-romz-text-dark hover:border-romz-red/30'
-                  }`}
+                  key={id}
+                  type="button"
+                  aria-pressed={id === family}
+                  onClick={() => setFamily(id)}
+                  className={`min-h-11 rounded-full border px-3.5 text-sm font-semibold transition-colors ${id === family ? 'border-romz-red bg-romz-red text-white' : 'border-gray-200 bg-white hover:border-romz-red'}`}
                 >
-                  {t}
+                  {label}
                 </button>
               ))}
             </div>
-          </section>
-
-          {/* Action bar */}
-          <div className="sticky bottom-24 z-30 flex flex-col items-center gap-4 rounded-3xl border border-gray-100 bg-white/95 p-4 shadow-2xl backdrop-blur-md sm:p-6">
-            {errorMsg && (
-              <div className="animate-bounce rounded-full bg-romz-red px-4 py-1 text-xs text-white">
-                {errorMsg}
-              </div>
-            )}
-            <div className="flex w-full max-w-lg items-center justify-between gap-3 text-xs text-romz-text-gray">
-              <span>{selectedFlavors.length}/3 flavours</span>
-              <span>{selectedToppings.length}/2 toppings</span>
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              {CONFIGURATOR_DATA.flavors[family].map(flavour => {
+                const selected = flavours.includes(flavour.name)
+                return (
+                  <button
+                    type="button"
+                    key={flavour.name}
+                    aria-pressed={selected}
+                    disabled={!selected && flavours.length >= 3}
+                    onClick={() => toggle(flavour.name, 'flavour')}
+                    className={`flex min-h-12 items-center gap-2 overflow-hidden rounded-2xl border p-1.5 text-left transition-colors disabled:opacity-50 ${selected ? 'border-romz-red bg-rose-50 text-romz-red ring-1 ring-romz-red' : 'border-gray-200 bg-white enabled:hover:border-romz-red'}`}
+                  >
+                    <span className="relative shrink-0">
+                      <img src={flavour.image} alt="" width="420" height="420" className="size-9 rounded-xl object-cover" />
+                      {selected && <span aria-hidden="true" className="absolute inset-0 grid place-items-center rounded-xl bg-romz-red/90 font-bold text-white">✓</span>}
+                    </span>
+                    <span className="min-w-0 break-words text-sm font-semibold leading-tight">{flavour.name}</span>
+                  </button>
+                )
+              })}
             </div>
-            <div className="flex w-full max-w-lg items-center gap-3">
+          </section>
+          <details className="group mt-6 border-y border-gray-200">
+            <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 py-3 [&::-webkit-details-marker]:hidden">
+              <span className="grow">
+                <span className="block font-headline text-2xl font-extrabold uppercase leading-tight sm:text-3xl">Add toppings</span>
+                <span className="block text-sm text-romz-text-gray">Choose up to two, if you like.</span>
+              </span>
+              <span className="text-sm tabular-nums text-romz-text-gray">{toppings.length} of 2</span>
+              <span aria-hidden="true" className="mr-2 size-2.5 rotate-45 border-b-2 border-r-2 transition-transform group-open:rotate-[225deg]" />
+            </summary>
+            <div role="group" aria-label="Toppings" className="flex flex-wrap gap-2 pb-4">
+              {CONFIGURATOR_DATA.toppings.map(topping => {
+                const selected = toppings.includes(topping)
+                return (
+                  <button
+                    type="button"
+                    key={topping}
+                    aria-pressed={selected}
+                    disabled={!selected && toppings.length >= 2}
+                    onClick={() => toggle(topping, 'topping')}
+                    className={`min-h-11 rounded-full border px-3 text-sm font-medium disabled:opacity-50 ${selected ? 'border-romz-red bg-rose-50 text-romz-red' : 'border-gray-200 enabled:hover:border-romz-red'}`}
+                  >
+                    {selected && <span aria-hidden="true">✓ </span>}{toppingLabel(topping)}
+                  </button>
+                )
+              })}
+            </div>
+          </details>
+        </div>
+        <section aria-labelledby="scoop-summary" className="min-w-0 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 lg:sticky lg:top-24">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="scoop-summary" className="font-headline text-2xl font-extrabold uppercase">Your ice cream</h2>
+            <strong className="whitespace-nowrap text-base tabular-nums">{formatXaf(price)}</strong>
+          </div>
+          <div className="my-3 min-h-6 text-sm text-romz-text-gray" aria-live="polite">
+            {added && <span className="font-semibold text-romz-text-dark">Added to your order.</span>}
+            {flavours.length === 0 && !added && 'Select at least two flavours.'}
+            {flavours.length > 0 && flavours.join(' · ')}
+            {toppings.length > 0 && <p className="mt-1">Toppings · {toppings.map(toppingLabel).join(', ')}</p>}
+          </div>
+          <div className="flex items-center gap-2">
+            {(flavours.length > 0 || toppings.length > 0) && (
               <button
-                onClick={() => { setSelectedFlavors([]); setSelectedToppings([]) }}
-                className="btn-ghost flex-none border border-gray-100 px-6 py-4"
+                type="button"
+                onClick={() => { setFlavours([]); setToppings([]); setAdded(false) }}
+                className="min-h-11 rounded-full border border-gray-200 px-4 text-sm font-semibold"
               >
                 Clear
               </button>
-              <button
-                disabled={selectedFlavors.length < 2}
-                onClick={handleAdd}
-                className={`btn-blue flex-1 py-4 text-center transition-all disabled:opacity-40 disabled:grayscale ${isSuccess ? 'scale-105 bg-green-600' : ''}`}
-              >
-                {isSuccess ? 'Added to Cart! ✓' : `Add Custom Ice Cream — ${formatXaf(iceCreamPrice)}`}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-4xl px-4">
-        <img
-          src="/optimized/ice-cream-secondary.webp"
-          alt="ROMZ Ice Cream"
-          width="1400"
-          height="653"
-          className="w-full overflow-hidden rounded-luxeLg border border-gray-200"
-          loading="lazy"
-        />
-      </div>
-    </PageShell>
-  )
-}
-
-function GelatoSundaeCard() {
-  const add = useCart((s) => s.add)
-  const [added, setAdded] = useState(false)
-  const item = { id: 'gl-sundae-mix', name: 'Mix Flavors Gelato Sundae', priceXaf: 2000 }
-
-  const handleAdd = () => {
-    add(item)
-    setAdded(true)
-    setTimeout(() => setAdded(false), 1200)
-  }
-
-  return (
-    <button
-      onClick={handleAdd}
-      className="group relative mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-gray-100 bg-white active:scale-[0.98] transition-transform duration-150"
-    >
-      <img
-        src="/optimized/products/product-ice-cream.webp"
-        alt="Mix Flavors Gelato Sundae"
-        width="960"
-        height="720"
-        className="w-full object-contain p-6"
-        loading="eager"
-      />
-      {added && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity duration-300">
-          <div className="flex size-16 items-center justify-center rounded-full bg-green-500 text-white text-2xl font-bold shadow-lg">
-            ✓
-          </div>
-        </div>
-      )}
-    </button>
-  )
-}
-
-function GelatosPage() {
-  return (
-    <PageShell title="Signature Gelatos | ROMZ" description="Ready-to-order pre-made signature gelato creations.">
-      <section className="overflow-hidden rounded-luxeLg border border-gray-200">
-        <img
-          src="/optimized/legacy-gelato-banner.webp"
-          alt="ROMZ Signature Gelatos"
-          className="w-full"
-          fetchPriority="high"
-        />
-      </section>
-      <div className="relative mx-auto max-w-7xl py-8 px-4 sm:px-6 lg:px-8">
-        {/* Faint background illustrations */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          {/* Ice cream cone with top hat — top right */}
-          <svg className="absolute -right-4 top-0 w-48 opacity-[0.06] text-romz-red" viewBox="0 0 100 170" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="33" y="8" width="34" height="24" rx="2"/>
-            <ellipse cx="50" cy="32" rx="22" ry="5"/>
-            <line x1="33" y1="24" x2="67" y2="24"/>
-            <circle cx="50" cy="60" r="22"/>
-            <path d="M28 72 L50 155 L72 72"/>
-            <line x1="34" y1="90" x2="66" y2="90"/>
-            <line x1="38" y1="108" x2="63" y2="108"/>
-            <line x1="43" y1="126" x2="58" y2="126"/>
-          </svg>
-
-          {/* Burger with sunglasses — top left */}
-          <svg className="absolute -left-6 top-10 w-52 opacity-[0.06] text-romz-red" viewBox="0 0 120 110" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M18 50 Q18 14 60 14 Q102 14 102 50"/>
-            <line x1="18" y1="50" x2="102" y2="50"/>
-            <rect x="28" y="26" width="22" height="14" rx="7"/>
-            <rect x="70" y="26" width="22" height="14" rx="7"/>
-            <line x1="50" y1="33" x2="70" y2="33"/>
-            <line x1="18" y1="33" x2="28" y2="33"/>
-            <line x1="92" y1="33" x2="102" y2="33"/>
-            <path d="M14 60 Q30 52 46 60 Q62 52 78 60 Q94 52 106 60"/>
-            <rect x="16" y="63" width="88" height="13" rx="5"/>
-            <path d="M16 76 L16 88 Q16 100 60 100 Q104 100 104 88 L104 76"/>
-          </svg>
-
-          {/* Scissors — center right */}
-          <svg className="absolute right-8 top-1/2 w-36 opacity-[0.06] text-romz-red" viewBox="0 0 100 130" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="28" cy="95" r="16"/>
-            <circle cx="72" cy="95" r="16"/>
-            <line x1="28" y1="79" x2="50" y2="48"/>
-            <line x1="72" y1="79" x2="50" y2="48"/>
-            <line x1="50" y1="48" x2="20" y2="8"/>
-            <line x1="50" y1="48" x2="80" y2="8"/>
-            <circle cx="50" cy="48" r="4" fill="currentColor"/>
-          </svg>
-
-          {/* Popped soda can — bottom left */}
-          <svg className="absolute left-10 bottom-10 w-32 opacity-[0.06] text-romz-red" viewBox="0 0 80 140" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M14 45 L14 118 Q14 132 40 132 Q66 132 66 118 L66 45"/>
-            <ellipse cx="40" cy="45" rx="26" ry="9"/>
-            <path d="M36 40 L34 26 Q33 20 40 21 Q47 22 46 28 L44 40"/>
-            <circle cx="40" cy="14" r="3.5"/>
-            <circle cx="28" cy="6" r="2.5"/>
-            <circle cx="52" cy="9" r="2.5"/>
-            <circle cx="33" cy="1" r="2"/>
-            <circle cx="48" cy="3" r="1.5"/>
-            <line x1="14" y1="58" x2="66" y2="58"/>
-            <line x1="14" y1="108" x2="66" y2="108"/>
-          </svg>
-
-          {/* Extra cone — bottom right for more litter */}
-          <svg className="absolute right-16 bottom-8 w-28 opacity-[0.05] text-romz-red" viewBox="0 0 100 170" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="33" y="8" width="34" height="24" rx="2"/>
-            <ellipse cx="50" cy="32" rx="22" ry="5"/>
-            <circle cx="50" cy="60" r="22"/>
-            <path d="M28 72 L50 155 L72 72"/>
-            <line x1="34" y1="90" x2="66" y2="90"/>
-            <line x1="38" y1="108" x2="63" y2="108"/>
-          </svg>
-        </div>
-
-        <LuxeH1>Gelatos</LuxeH1>
-        <LuxeH2>Pre-made signature creations</LuxeH2>
-        <div className="mt-12 flex justify-center">
-          <GelatoSundaeCard />
-        </div>
-
-        <div className="mt-10 overflow-hidden rounded-luxeLg border border-gray-200">
-          <img
-            src="/optimized/legacy-known-for-banner-2.webp"
-            alt="ROMZ — What we are known for"
-            className="w-full"
-            loading="lazy"
-          />
-        </div>
-      </div>
-    </PageShell>
-  )
-}
-
-function DessertCard({ id, name, priceXaf, images }: { id: string; name: string; priceXaf: number; images: string[] }) {
-  const add = useCart((s) => s.add)
-  const [added, setAdded] = useState(false)
-  const item = { id, name, priceXaf }
-
-  const handleAdd = () => {
-    add(item)
-    setAdded(true)
-    setTimeout(() => setAdded(false), 1200)
-  }
-
-  return (
-    <button
-      onClick={handleAdd}
-      className="group relative w-full overflow-hidden rounded-2xl border border-gray-100 bg-white active:scale-[0.98] transition-transform duration-150"
-    >
-      <img
-        src={images[0]}
-        alt={name}
-        className="w-full object-contain p-6"
-        loading="lazy"
-      />
-      {added && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity duration-300">
-          <div className="flex size-16 items-center justify-center rounded-full bg-green-500 text-white text-2xl font-bold shadow-lg">
-            ✓
-          </div>
-        </div>
-      )}
-    </button>
-  )
-}
-
-const DESSERT_PRODUCTS = [
-  { id: 'ds-2', name: 'Beef Burger', priceXaf: 1000, images: ['/optimized/products/product-beef-burger.webp'] },
-  { id: 'ds-chicken-burger', name: 'Chicken Burger', priceXaf: 1000, images: ['/optimized/products/product-chicken-burger.webp'] },
-  { id: 'ds-3', name: 'Chicken Pops & Fries', priceXaf: 3000, images: ['/optimized/products/product-chicken-pops-fries.webp'] },
-  { id: 'ds-4', name: 'Medium Size Crispy', priceXaf: 3500, images: ['/optimized/products/product-medium-crispy-chicken.webp'] },
-  { id: 'ds-potato-fries', name: 'Potato Fries', priceXaf: 1000, images: ['/optimized/products/product-potato-fries.webp'] },
-  { id: 'ds-beef-shawarma', name: 'Beef Shawarma Wraps', priceXaf: 1500, images: ['/optimized/products/product-beef-shawarma-wrap.webp'] },
-  { id: 'ds-chicken-shawarma', name: 'Chicken Shawarma Wraps', priceXaf: 1500, images: ['/optimized/products/product-chicken-shawarma-wrap.webp'] },
-]
-
-function DessertsPage() {
-  return (
-    <PageShell title="Desserts & Savory | ROMZ" description="Everything from crispy chicken and wraps to combos and snacks.">
-      <section className="overflow-hidden rounded-luxeLg border border-gray-200">
-        <img
-          src="/optimized/legacy-dessert-hero.webp"
-          alt="ROMZ Desserts & Savory"
-          className="w-full"
-          fetchPriority="high"
-        />
-      </section>
-      <div className="relative mx-auto max-w-7xl py-8 px-4 sm:px-6 lg:px-8">
-        {/* Background art */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          <svg className="absolute -right-4 top-0 w-48 opacity-[0.06] text-romz-red" viewBox="0 0 100 170" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="33" y="8" width="34" height="24" rx="2"/><ellipse cx="50" cy="32" rx="22" ry="5"/><line x1="33" y1="24" x2="67" y2="24"/><circle cx="50" cy="60" r="22"/><path d="M28 72 L50 155 L72 72"/><line x1="34" y1="90" x2="66" y2="90"/><line x1="38" y1="108" x2="63" y2="108"/>
-          </svg>
-          <svg className="absolute -left-6 top-1/3 w-52 opacity-[0.06] text-romz-red" viewBox="0 0 120 110" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M18 50 Q18 14 60 14 Q102 14 102 50"/><line x1="18" y1="50" x2="102" y2="50"/><rect x="28" y="26" width="22" height="14" rx="7"/><rect x="70" y="26" width="22" height="14" rx="7"/><line x1="50" y1="33" x2="70" y2="33"/><line x1="18" y1="33" x2="28" y2="33"/><line x1="92" y1="33" x2="102" y2="33"/><path d="M14 60 Q30 52 46 60 Q62 52 78 60 Q94 52 106 60"/><rect x="16" y="63" width="88" height="13" rx="5"/><path d="M16 76 L16 88 Q16 100 60 100 Q104 100 104 88 L104 76"/>
-          </svg>
-          <svg className="absolute right-4 bottom-32 w-36 opacity-[0.06] text-romz-red" viewBox="0 0 100 130" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="28" cy="95" r="16"/><circle cx="72" cy="95" r="16"/><line x1="28" y1="79" x2="50" y2="48"/><line x1="72" y1="79" x2="50" y2="48"/><line x1="50" y1="48" x2="20" y2="8"/><line x1="50" y1="48" x2="80" y2="8"/><circle cx="50" cy="48" r="4" fill="currentColor"/>
-          </svg>
-          <svg className="absolute left-8 bottom-16 w-32 opacity-[0.06] text-romz-red" viewBox="0 0 80 140" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M14 45 L14 118 Q14 132 40 132 Q66 132 66 118 L66 45"/><ellipse cx="40" cy="45" rx="26" ry="9"/><path d="M36 40 L34 26 Q33 20 40 21 Q47 22 46 28 L44 40"/><circle cx="40" cy="14" r="3.5"/><circle cx="28" cy="6" r="2.5"/><circle cx="52" cy="9" r="2.5"/><line x1="14" y1="58" x2="66" y2="58"/><line x1="14" y1="108" x2="66" y2="108"/>
-          </svg>
-        </div>
-
-        <LuxeH2>Sweet and savory favorites for every craving</LuxeH2>
-
-        <div id="food-combos" className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2">
-          {DESSERT_PRODUCTS.map((p, i) => (
-            <div
-              key={p.id}
-              className={
-                DESSERT_PRODUCTS.length % 2 !== 0 && i === DESSERT_PRODUCTS.length - 1
-                  ? 'sm:col-span-2 sm:mx-auto sm:w-[calc(50%-1rem)]'
-                  : ''
-              }
+            )}
+            <button
+              type="button"
+              disabled={flavours.length < 2}
+              onClick={addToOrder}
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-romz-red px-4 py-3 text-sm font-bold text-white enabled:hover:bg-romz-red-dark disabled:bg-gray-200 disabled:text-gray-600"
             >
-              <DessertCard {...p} />
-            </div>
-          ))}
-        </div>
-      </div>
-    </PageShell>
-  )
-}
-
-const SWEETS_PRODUCTS = [
-  { id: 'sw-milkshake', name: 'Milk Shake', priceXaf: 1500, images: ['/optimized/products/product-milkshake.webp'] },
-  { id: 'sw-ice-cream', name: 'Ice Cream Cup (2 Scoops)', priceXaf: 1000, images: ['/optimized/products/product-ice-cream.webp'] },
-  { id: 'sw-milky-popcorn', name: 'Milky Popcorn', priceXaf: 500, images: ['/optimized/products/product-milky-popcorn.webp'] },
-  { id: 'sw-slush-drink', name: 'Slush Drink', priceXaf: 1000, images: ['/optimized/products/product-slush-drink.webp'] },
-  { id: 'sw-cake', name: 'Swiss Roll Cake', priceXaf: 1000, images: ['/optimized/products/product-swiss-roll-cake.webp'] },
-]
-
-function SweetsPage() {
-  return (
-    <PageShell title="Desserts | ROMZ" description="Milkshakes and cakes — sweet treats from ROMZ.">
-      <div className="relative mx-auto max-w-7xl py-8 px-4 sm:px-6 lg:px-8">
-        <LuxeH1>Desserts</LuxeH1>
-        <LuxeH2>Milkshakes and cakes to satisfy your sweet tooth</LuxeH2>
-
-        <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2">
-          {SWEETS_PRODUCTS.map((p, i) => (
-            <div
-              key={p.id}
-              className={
-                SWEETS_PRODUCTS.length % 2 !== 0 && i === SWEETS_PRODUCTS.length - 1
-                  ? 'sm:col-span-2 sm:mx-auto sm:w-[calc(50%-1rem)]'
-                  : ''
-              }
-            >
-              <DessertCard {...p} />
-            </div>
-          ))}
-        </div>
+              <ShoppingBag size={16} aria-hidden="true" /> Add to order
+            </button>
+          </div>
+        </section>
       </div>
     </PageShell>
   )
@@ -1732,124 +998,49 @@ const REVIEWS = [
   { id: 20, text: "ROMZ is the only place I trust for authentic gelato. The texture is Florence-grade, even right here in Bamenda.", rotation: 0.9 },
 ]
 
-function ReviewCard({ id, text }: { id: number; text: string; rotation: number }) {
-  // Mostly 5 stars, occasionally 4 stars for authenticity
-  const starsCount = id % 4 === 0 ? 4 : 5;
-
-  return (
-    <div className="paper-grain group relative break-inside-avoid overflow-hidden rounded-md border border-gray-200 bg-white p-6 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md mb-6">
-      <div className="absolute bottom-0 left-0 top-0 w-1 bg-romz-red transition-all duration-300 group-hover:w-1.5" />
-      
-      <div className="mb-3 flex items-center gap-1 text-[#C6A15B]">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <svg 
-            key={i} 
-            className={`h-4 w-4 drop-shadow-sm ${i < starsCount ? 'fill-current' : 'fill-transparent stroke-current stroke-2 opacity-40'}`} 
-            viewBox="0 0 24 24"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" stroke="currentColor" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
-          </svg>
-        ))}
-      </div>
-
-      <p className="font-sans text-sm leading-relaxed text-romz-text-dark sm:text-base">
-        “{text}”
-      </p>
-    </div>
-  )
-}
-
-const GOOGLE_BRANCHES = [
-  { name: 'ROMZ S-Bend Mile 3', url: 'https://share.google/PQLIMIWZViqbU3kl3' },
-  { name: 'ROMZ Sonac Street', url: 'https://share.google/qVKe3YRqcK56VjmOZ' },
-]
-
-function GoogleReviewDropdown() {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="relative inline-block">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="btn-blue drop-shadow-md px-6 py-4 flex items-center gap-2"
-      >
-        Leave a Review on Google
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          className={`w-4 h-4 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-        >
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
-
-      {open && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute left-1/2 z-20 mt-2 w-64 -translate-x-1/2 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl">
-            <div className="border-b border-gray-100 px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest text-romz-text-dark/50">
-              Select your branch
-            </div>
-            {GOOGLE_BRANCHES.map((b) => (
-              <a
-                key={b.name}
-                href={b.url}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => setOpen(false)}
-                className="flex items-center justify-between px-4 py-3.5 text-sm font-semibold text-romz-text-dark transition-colors hover:bg-romz-red/5 hover:text-romz-red"
-              >
-                {b.name}
-                <span className="font-mono text-[10px] text-romz-red/50">→</span>
-              </a>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  )
-}
-
 function Experience() {
+  const [allReviews, setAllReviews] = useState(false)
+  const visibleReviews = allReviews ? REVIEWS : REVIEWS.slice(0, 6)
+
   return (
     <PageShell
       title="ROMZ Customer Experiences"
-      description="Read what food lovers say about ROMZ’s ice creams, gelatos, and savory treats. Pure testimonials – a wall of sweet satisfaction."
+      description="Read customer reviews of ROMZ ice cream, gelato and quick bites in Bamenda, or leave a review for the branch you visited."
     >
-      <Link to="/quickbites" className="block overflow-hidden rounded-luxeLg border border-gray-200 transition-opacity duration-300 hover:opacity-90">
-        <img
-          src="/optimized/legacy-shawarma-wraps-banner.webp"
-          alt="ROMZ Experience"
-          className="w-full"
-          fetchPriority="high"
-        />
-      </Link>
-      <div className="mx-auto max-w-7xl pt-8 sm:pt-12">
-        <div className="mb-12 text-center md:mb-16">
-          <div className="mt-8 flex justify-center">
-            <GoogleReviewDropdown />
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <h1 className="font-headline text-5xl font-extrabold uppercase leading-none sm:text-6xl">Customer reviews</h1>
+        <details className="w-full sm:w-auto">
+          <summary className="btn-blue w-fit cursor-pointer list-none gap-2 [&::-webkit-details-marker]:hidden">
+            Review a branch on Google <ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <div className="mt-2 grid rounded-xl border border-gray-200 bg-white p-1">
+            {ROMZ_BRANCHES.map((branch) => (
+              <a key={branch.phone} href={branch.googleBusinessUrl} target="_blank" rel="noreferrer"
+                className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 font-semibold hover:bg-romz-red/5">
+                {branch.name}<ArrowRight className="-rotate-45 text-romz-red" size={16} aria-hidden="true" />
+              </a>
+            ))}
           </div>
-        </div>
-        
-        <div className="columns-1 gap-6 sm:columns-2 lg:columns-3 xl:columns-4">
-          {REVIEWS.map((r) => (
-            <ReviewCard key={r.id} {...r} />
-          ))}
-        </div>
+        </details>
       </div>
 
-      <div className="mx-auto max-w-4xl px-4">
-        <Link to="/ice-creams" className="block transition-opacity duration-300 hover:opacity-90">
-          <img
-            src="/optimized/legacy-home-page-banner-2.webp"
-            alt="ROMZ"
-            className="w-full overflow-hidden rounded-luxeLg border border-gray-200"
-            loading="lazy"
-          />
-        </Link>
-      </div>
+      <ul id="customer-reviews" aria-label="Customer reviews" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {visibleReviews.map((review) => (
+          <li key={review.id} className="rounded-2xl border border-gray-200 bg-white px-5 py-5 first:border-romz-red/25 first:bg-romz-red/5">
+            <blockquote className="m-0 border-l-2 border-romz-red/65 pl-4 text-base leading-relaxed text-romz-text-dark">
+              {review.text}
+            </blockquote>
+          </li>
+        ))}
+      </ul>
+      <button type="button" aria-expanded={allReviews} aria-controls="customer-reviews" onClick={() => setAllReviews(!allReviews)}
+        className="btn-outline-blue mt-4">
+        {allReviews ? 'Show fewer reviews' : `Show all ${REVIEWS.length} reviews`}
+      </button>
+      <nav aria-label="Explore the menu" className="mt-8 flex flex-wrap gap-x-6 gap-y-1 border-t border-gray-200 pt-3">
+        <Link to="/quickbites" className="inline-flex min-h-11 items-center gap-2 font-semibold text-romz-red">Browse quick bites <ArrowRight size={16} /></Link>
+        <Link to="/ice-creams" className="inline-flex min-h-11 items-center gap-2 font-semibold text-romz-red">Build an ice cream <ArrowRight size={16} /></Link>
+      </nav>
     </PageShell>
   )
 }
@@ -1858,10 +1049,9 @@ function Contact() {
   return (
     <PageShell
       title="Contact ROMZ | Bamenda Branches & Directions"
-      description="Find ROMZ at S-Bend Mile 3 or Sonac Street in Bamenda. Get directions, call a branch, or order through WhatsApp."
+      description="Find ROMZ at S-Bend Mile 3 or Sonac Street in Bamenda. Get directions or call your branch."
     >
-      <LuxeH1>Visit Us</LuxeH1>
-      <LuxeH2>We’re always here</LuxeH2>
+      <h1 className="font-headline text-5xl font-extrabold uppercase leading-none sm:text-6xl">Find us in Bamenda</h1>
       <ContactBlock />
     </PageShell>
   )
@@ -2357,117 +1547,74 @@ const BRANCH_PIN_ICON = {
 } as const
 
 function ContactBlock() {
+  const ready = useAvailableMaps(true)
+  const [failed, setFailed] = useState(false)
   const [activeBranch, setActiveBranch] = useState(ROMZ_BRANCHES[0])
-  const mapContainerRef = useRef<HTMLDivElement>(null)
-  const mapRef = useRef<google.maps.Map | null>(null)
-  const markerRef = useRef<google.maps.Marker | null>(null)
-  const infoRef = useRef<google.maps.InfoWindow | null>(null)
+  const selectedBranch = useRef(activeBranch)
+  const mapContainer = useRef<HTMLDivElement>(null)
+  const map = useRef<google.maps.Map | null>(null)
+  const marker = useRef<google.maps.Marker | null>(null)
+  const info = useRef<google.maps.InfoWindow | null>(null)
 
   useEffect(() => {
+    if (!ready || !mapContainer.current) return
     let mounted = true
     loadGoogleMaps().then(() => {
-      if (!mounted || !mapContainerRef.current) return
-      const branch = ROMZ_BRANCHES[0]
-      const map = new google.maps.Map(mapContainerRef.current, {
-        center: { lat: branch.lat, lng: branch.lng },
-        zoom: 17,
-        mapTypeControl: false,
-        streetViewControl: true,
-        fullscreenControl: true,
+      if (!mounted || !mapContainer.current) return
+      const firstBranch = selectedBranch.current
+      map.current = new google.maps.Map(mapContainer.current, {
+        center: { lat: firstBranch.lat, lng: firstBranch.lng }, zoom: 17,
+        mapTypeControl: false, streetViewControl: true, fullscreenControl: true,
       })
-      mapRef.current = map
-
-      const marker = new google.maps.Marker({
-        map,
-        position: { lat: branch.lat, lng: branch.lng },
-        title: branch.name,
+      marker.current = new google.maps.Marker({
+        map: map.current, position: { lat: firstBranch.lat, lng: firstBranch.lng }, title: firstBranch.name,
         icon: { ...BRANCH_PIN_ICON, anchor: new google.maps.Point(12, 22) },
       })
-      markerRef.current = marker
-
-      const info = new google.maps.InfoWindow({ content: buildBranchInfo(branch) })
-      infoRef.current = info
-      marker.addListener('click', () => info.open({ anchor: marker, map }))
-      info.open({ anchor: marker, map })
-    })
-    return () => { mounted = false }
-  }, [])
+      info.current = new google.maps.InfoWindow({ content: buildBranchInfo(firstBranch) })
+      info.current.open({ anchor: marker.current, map: map.current })
+      marker.current.addListener('click', () => info.current?.open({ anchor: marker.current, map: map.current }))
+    }).catch(() => { if (mounted) setFailed(true) })
+    return () => {
+      mounted = false
+      info.current?.close()
+      marker.current?.setMap(null)
+      map.current = null
+    }
+  }, [ready])
 
   useEffect(() => {
-    if (!mapRef.current || !markerRef.current || !infoRef.current) return
-    const pos = { lat: activeBranch.lat, lng: activeBranch.lng }
-    mapRef.current.panTo(pos)
-    markerRef.current.setPosition(pos)
-    markerRef.current.setTitle(activeBranch.name)
-    infoRef.current.setContent(buildBranchInfo(activeBranch))
-    infoRef.current.open({ anchor: markerRef.current, map: mapRef.current })
-  }, [activeBranch])
+    selectedBranch.current = activeBranch
+    if (!map.current || !marker.current || !info.current) return
+    const position = { lat: activeBranch.lat, lng: activeBranch.lng }
+    map.current.panTo(position)
+    marker.current.setPosition(position)
+    marker.current.setTitle(activeBranch.name)
+    info.current.setContent(buildBranchInfo(activeBranch))
+    info.current.open({ anchor: marker.current, map: map.current })
+  }, [activeBranch, ready])
 
+  const showMap = ready && !failed
   return (
-    <div className="mt-10 grid gap-6 lg:grid-cols-5">
-      {/* Branch list */}
-      <div className="card p-4 lg:col-span-2 sm:p-6 lg:p-8">
-        <div className="font-headline text-lg font-semibold tracking-tight text-romz-text-dark">
-          Our Branches
-        </div>
-
-        <div className="mt-6 grid gap-0">
-          {/* Sonac Street */}
-          <div className="grid gap-3 text-sm text-romz-text-dark/80 pb-6">
-            <button
-              onClick={() => setActiveBranch(ROMZ_BRANCHES[1])}
-              className={[
-                'inline-flex w-fit items-center rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] transition-all',
-                activeBranch === ROMZ_BRANCHES[1]
-                  ? 'bg-romz-red text-white'
-                  : 'border border-romz-red/30 text-romz-red hover:bg-romz-red/5',
-              ].join(' ')}
-            >
-              Sonac Street Branch
-            </button>
-            <div className="font-headline font-semibold text-romz-text-dark">Sonac Street, Bamenda</div>
-            <a
-              href={ROMZ_BRANCHES[1].googleBusinessUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex w-fit items-center rounded-full bg-romz-red px-4 py-2 font-headline text-xs font-semibold text-white shadow-sm transition hover:bg-romz-red-dark"
-            >
-              View Sonac on Google
-            </a>
-          </div>
-
-          <div className="h-px bg-gray-100" />
-
-          {/* S-Bend */}
-          <div className="grid gap-3 text-sm text-romz-text-dark/80 pt-6">
-            <button
-              onClick={() => setActiveBranch(ROMZ_BRANCHES[0])}
-              className={[
-                'inline-flex w-fit items-center rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] transition-all',
-                activeBranch === ROMZ_BRANCHES[0]
-                  ? 'bg-romz-red text-white'
-                  : 'border border-romz-red/30 text-romz-red hover:bg-romz-red/5',
-              ].join(' ')}
-            >
-              S-Bend Branch
-            </button>
-            <div className="font-headline font-semibold text-romz-text-dark">S-Bend Mile 3 Nkwen</div>
-            <a
-              href={ROMZ_BRANCHES[0].googleBusinessUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex w-fit items-center rounded-full bg-romz-red px-4 py-2 font-headline text-xs font-semibold text-white shadow-sm transition hover:bg-romz-red-dark"
-            >
-              View S-Bend on Google
-            </a>
-          </div>
-        </div>
+    <div className={`mt-6 grid gap-5 ${showMap ? 'lg:grid-cols-2' : ''}`}>
+      <div className={`grid gap-4 ${showMap ? '' : 'md:grid-cols-2'}`}>
+        {ROMZ_BRANCHES.map((branch) => (
+          <article key={branch.phone} className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-romz-red/5 text-romz-red"><MapPin size={20} aria-hidden="true" /></span>
+              <h2 className="font-headline text-3xl font-extrabold leading-none">{branch.name}</h2>
+            </div>
+            <p className="mt-4 text-base text-romz-text-gray">{branch.area}</p>
+            <a className="mt-1 inline-flex min-h-11 items-center underline underline-offset-4" href={`tel:+${branch.phone}`} aria-label={`Call ${branch.name}`}>+{branch.phone.match(/.{1,3}/g)?.join(' ')}</a>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <a className="btn-blue gap-2" href={branch.googleBusinessUrl} target="_blank" rel="noreferrer">Directions<ArrowRight className="-rotate-45" size={16} aria-hidden="true" /></a>
+              {showMap && <button type="button" className="btn-ghost" aria-pressed={activeBranch === branch} onClick={() => setActiveBranch(branch)}>Show on map</button>}
+            </div>
+          </article>
+        ))}
       </div>
-
-      {/* Google Maps JS API — pans to branch on button click */}
-      <div className="card overflow-hidden lg:col-span-3">
-        <div ref={mapContainerRef} className="h-[450px] w-full" />
-      </div>
+      {showMap && <div className="overflow-hidden rounded-2xl border border-gray-200">
+        <div ref={mapContainer} aria-label="ROMZ branch map" className="h-64 w-full lg:h-full lg:min-h-80" />
+      </div>}
     </div>
   )
 }

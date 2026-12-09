@@ -17,9 +17,7 @@ export default {
         sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
         headline: [
           '"Proxima Nova Extra Condensed"',
-          '"Proxima Nova ExtraCondensed"',
-          '"Proxima Nova Condensed"',
-          'Oswald',
+          '"Barlow Condensed"',
           '"Arial Narrow"',
           'sans-serif',
         ],

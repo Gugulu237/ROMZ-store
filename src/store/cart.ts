@@ -7,6 +7,7 @@ export type MenuItem = {
   id: string
   name: string
   priceXaf: MoneyXaf
+  imageUrl?: string
   badge?: string
 }
 
@@ -20,6 +21,8 @@ export type CartLine = {
     toppings?: string[]
   }
 }
+
+type SavedCart = Pick<CartState, 'lines' | 'note' | 'orderMode' | 'prefilledAddress' | 'selectedBranchPhone'>
 
 type CartState = {
   lines: CartLine[]
@@ -55,33 +58,24 @@ export const useCart = create<CartState>()(persist((set, get) => ({
   setSelectedBranchPhone: (phone) => set({ selectedBranchPhone: phone }),
   add: (item) => {
     const lines = get().lines.slice()
-    const idx = lines.findIndex((l) => l.item.id === item.id && !l.metadata)
+    const idx = lines.findIndex((line) => line.item.id === item.id)
     if (idx >= 0) lines[idx] = { ...lines[idx], qty: lines[idx].qty + 1 }
     else lines.push({ item, qty: 1 })
     set({ lines })
   },
   addCustom: (item, metadata) => {
     const lines = get().lines.slice()
-    // Create a unique ID for this combo
     const comboId = `${item.id}-${metadata.server}-${[...metadata.flavors].sort().join('|')}-${[...metadata.toppings].sort().join('|')}`
-    
-    const idx = lines.findIndex((l) => {
-      if (!l.metadata) return false
-      const m = l.metadata
-      const currentId = `${l.item.id}-${m.server}-${[...(m.flavors ?? [])].sort().join('|')}-${[...(m.toppings ?? [])].sort().join('|')}`
-      return currentId === comboId
-    })
+    const idx = lines.findIndex((line) => line.item.id === comboId)
 
     if (idx >= 0) {
-      const nextQty = (lines[idx].qty || 0) + 1
-      lines[idx] = { ...lines[idx], qty: nextQty }
+      lines[idx] = { ...lines[idx], qty: lines[idx].qty + 1 }
     } else {
-      // Create a unique name for the line item display
-      const customName = `${metadata.server} with ${metadata.flavors.join(' & ')} + ${metadata.toppings.join(' & ')}`
-      lines.push({ 
-        item: { ...item, id: comboId, name: customName }, 
-        qty: 1, 
-        metadata 
+      const options = [...metadata.flavors, ...metadata.toppings].join(', ')
+      lines.push({
+        item: { ...item, id: comboId, name: options ? `${metadata.server} with ${options}` : metadata.server },
+        qty: 1,
+        metadata,
       })
     }
     set({ lines })
@@ -99,7 +93,21 @@ export const useCart = create<CartState>()(persist((set, get) => ({
   clear: () => set({ lines: [], note: '' }),
 }), {
   name: 'romz-cart',
-  version: 1,
+  version: 2,
+  migrate: (persisted) => {
+    const saved = persisted as SavedCart
+    // Older carts could contain both configured and plain copies of the same line ID.
+    const merged = new Map<string, CartLine>()
+    for (const line of saved.lines ?? []) {
+      const previous = merged.get(line.item.id)
+      merged.set(line.item.id, {
+        ...line,
+        metadata: line.metadata ?? previous?.metadata,
+        qty: line.qty + (previous?.qty ?? 0),
+      })
+    }
+    return { ...saved, lines: Array.from(merged.values()) }
+  },
   partialize: (state) => ({
     lines: state.lines,
     note: state.note,

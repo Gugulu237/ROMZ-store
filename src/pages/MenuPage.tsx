@@ -1,215 +1,150 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
-import { ArrowRight, Check, Search, ShoppingBag } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { ArrowRight, Check, Plus, Search } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { CATEGORY_ORDER, type CatalogCategorySlug, type CatalogProduct } from '../data/catalog'
 import { useCatalog } from '../hooks/useCatalog'
 import { SiteChrome } from '../components/SiteChrome'
+import './MenuPage.css'
 import { formatXaf, useCart } from '../store/cart'
 
-const CATEGORY_LABELS: Record<string, string> = {
-  'ice-creams': 'Ice Creams',
+type MenuCategory = CatalogCategorySlug | 'all'
+type CategoryPage = Exclude<CatalogCategorySlug, 'ice-creams'>
+
+const categories: Record<MenuCategory, string> = {
+  all: 'All',
+  'ice-creams': 'Ice creams',
   gelatos: 'Gelatos',
-  'quick-bites': 'Quick Bites',
-  desserts: 'Desserts & Drinks',
+  'quick-bites': 'Quick bites',
+  desserts: 'Desserts & drinks',
 }
 
-type MenuCategoryFilter = CatalogCategorySlug | 'all'
+const categoryPaths: Record<MenuCategory, string> = {
+  all: '/menu',
+  'ice-creams': '/menu?category=ice-creams',
+  gelatos: '/gelatos',
+  'quick-bites': '/quickbites',
+  desserts: '/desserts',
+}
 
-const CATEGORY_CARDS: Record<CatalogCategorySlug, { label: string; image: string; description: string }> = {
-  'ice-creams': {
-    label: 'Ice Creams',
-    image: '/optimized/products/product-ice-cream.webp',
-    description: 'Custom scoops',
-  },
+const categoryDetails = {
   gelatos: {
-    label: 'Gelatos',
-    image: '/optimized/products/product-ice-cream.webp',
-    description: 'Creamy sundaes',
+    title: 'Signature Gelatos | ROMZ Bamenda',
+    description: 'Choose a ready-made ROMZ gelato sundae, with mixed scoops and toppings.',
   },
   'quick-bites': {
-    label: 'Quick Bites',
-    image: '/optimized/products/product-medium-crispy-chicken.webp',
-    description: 'Burgers & crispy bites',
+    title: 'Quick Bites, Burgers & Wraps | ROMZ Bamenda',
+    description: 'Order burgers, crispy chicken, fries and shawarma wraps from ROMZ.',
   },
   desserts: {
-    label: 'Desserts & Drinks',
-    image: '/optimized/products/product-milkshake.webp',
-    description: 'Cakes & shakes',
+    title: 'Desserts & Drinks | ROMZ Bamenda',
+    description: 'Find milkshakes, ice cream cups, popcorn, fruit slush and Swiss roll cake.',
   },
 }
 
-function ProductCard({ product }: { product: CatalogProduct }) {
+// Preserve the cart IDs used by the original standalone category pages.
+const categoryCartIds: Record<string, string> = {
+  'mixed-flavours-gelato-sundae': 'gl-sundae-mix',
+  'beef-burger': 'ds-2',
+  'chicken-burger': 'ds-chicken-burger',
+  'chicken-pops-and-fries': 'ds-3',
+  'medium-crispy-chicken': 'ds-4',
+  'potato-fries': 'ds-potato-fries',
+  'beef-shawarma-wraps': 'ds-beef-shawarma',
+  'chicken-shawarma-wraps': 'ds-chicken-shawarma',
+  milkshake: 'sw-milkshake',
+  'ice-cream-two-scoops': 'sw-ice-cream',
+  'milky-popcorn': 'sw-milky-popcorn',
+  'slush-drink': 'sw-slush-drink',
+  'swiss-roll-cake': 'sw-cake',
+}
+
+function ProductCard({ product, priority, cartId = product.id }: {
+  product: CatalogProduct
+  priority: boolean
+  cartId?: string
+}) {
   const add = useCart((state) => state.add)
   const [added, setAdded] = useState(false)
+  const resetTimer = useRef<number | undefined>(undefined)
 
-  const addToCart = () => {
-    add({ id: product.id, name: product.name, priceXaf: product.priceXaf })
+  useEffect(() => () => window.clearTimeout(resetTimer.current), [])
+
+  function addToCart() {
+    add({ id: cartId, name: product.name, priceXaf: product.priceXaf, imageUrl: product.imageUrl })
     setAdded(true)
-    window.setTimeout(() => setAdded(false), 1400)
+    window.clearTimeout(resetTimer.current)
+    resetTimer.current = window.setTimeout(() => setAdded(false), 1400)
   }
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-[0_10px_35px_rgba(26,26,26,0.06)] transition hover:-translate-y-1 hover:border-romz-red/30 hover:shadow-[0_16px_45px_rgba(190,17,44,0.12)]">
-      <div className="relative aspect-square overflow-hidden bg-white p-3 sm:aspect-[4/3] sm:p-3 lg:p-2">
+    <article className="romz-menu-card">
+      <div className="romz-menu-photo">
         <img
           src={product.imageUrl}
-          alt={product.name}
-          width="720"
-          height="540"
-          className="h-full w-full object-contain transition duration-500 sm:scale-[1.08] lg:scale-[1.14] group-hover:scale-[1.18]"
-          loading={product.featured ? 'eager' : 'lazy'}
+          alt=""
+          width={520}
+          height={390}
+          loading={priority ? 'eager' : 'lazy'}
           decoding="async"
         />
-        {product.badge && (
-          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-romz-red shadow-sm">
-            {product.badge}
-          </span>
-        )}
       </div>
-
-      <div className="flex flex-1 flex-col p-3 sm:p-5">
-        <h2 className="font-headline text-sm font-bold leading-tight text-romz-text-dark sm:text-lg">
-          {product.name}
-        </h2>
-        <p className="mt-2 flex-1 text-xs leading-relaxed text-romz-text-gray sm:text-sm">
-          {product.description}
-        </p>
-
-        <div className="mt-4 flex flex-col gap-3 border-t border-gray-100 pt-3 sm:mt-5 sm:flex-row sm:items-center sm:justify-between sm:pt-4">
-          <div>
-            {product.customisable && (
-              <span className="block text-[10px] font-medium uppercase tracking-wider text-romz-text-gray">
-                From
-              </span>
-            )}
-            <span className="font-headline text-base font-bold text-romz-red sm:text-lg">
-              {formatXaf(product.priceXaf)}
-            </span>
-          </div>
-
+      <div className="romz-menu-card-body">
+        {product.badge && <span className="romz-menu-badge">{product.badge}</span>}
+        <h2 className="font-headline">{product.name}</h2>
+        <p className="romz-menu-description">{product.description}</p>
+        <div className="romz-menu-card-order">
+          <p className="romz-menu-price">{product.customisable && <span>From </span>}{formatXaf(product.priceXaf)}</p>
           {product.customisable ? (
-            <Link to="/ice-creams" className="btn-blue justify-center gap-2 px-3 py-2 text-[11px] sm:px-4 sm:py-2.5 sm:text-xs">
-              Customise <ArrowRight size={14} />
+            <Link to="/ice-creams" className="romz-menu-action" aria-label={`Customise ${product.name}`}>
+              Customise <ArrowRight size={16} aria-hidden="true" />
             </Link>
           ) : (
-            <button
-              type="button"
-              onClick={addToCart}
-              className={`btn justify-center gap-2 px-3 py-2 text-[11px] text-white sm:px-4 sm:py-2.5 sm:text-xs ${added ? 'bg-emerald-600' : 'bg-romz-red hover:bg-romz-red-dark'}`}
-              aria-label={`Add ${product.name} to order`}
-            >
-              {added ? <Check size={14} /> : <ShoppingBag size={14} />}
+            <button type="button" className="romz-menu-action" onClick={addToCart} aria-label={`Add ${product.name} to order`}>
+              {added ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
               {added ? 'Added' : 'Add'}
             </button>
           )}
         </div>
+        <span className="sr-only" role="status">{added ? `${product.name} added to order` : ''}</span>
       </div>
     </article>
   )
 }
 
-function CategoryCarousel({
-  category,
-  onSelect,
-}: {
-  category: MenuCategoryFilter
-  onSelect: (category: MenuCategoryFilter) => void
-}) {
-  const cards = useMemo(
-    () => [
-      {
-        slug: 'all' as const,
-        label: 'All',
-        image: '/optimized/products/product-milky-popcorn.webp',
-      },
-      ...CATEGORY_ORDER.map((slug) => ({
-        slug,
-        ...CATEGORY_CARDS[slug],
-      })),
-    ],
-    [],
-  )
-
-  return (
-    <section
-      aria-labelledby="menu-category-carousel"
-      className="mt-6 overflow-hidden rounded-[2rem] bg-white px-1 py-3 sm:px-2"
-    >
-      <h2 id="menu-category-carousel" className="sr-only">
-        Menu categories
-      </h2>
-
-      <div
-        className="flex snap-x gap-5 overflow-x-auto px-1 pb-2 pt-1 sm:gap-7"
-        role="group"
-        aria-label="Filter menu by category"
-      >
-        {cards.map((card) => {
-          const active = category === card.slug
-
-          return (
-            <button
-              type="button"
-              key={card.slug}
-              onClick={() => onSelect(card.slug)}
-              aria-pressed={active}
-              className={`group flex min-w-[6.75rem] snap-start flex-col items-center rounded-[1.5rem] px-2 py-2 text-center transition ${
-                active
-                  ? 'bg-romz-red/5 text-romz-red'
-                  : 'text-romz-text-dark hover:bg-gray-50 hover:text-romz-red'
-              }`}
-            >
-              <span
-                className={`relative grid size-24 place-items-center overflow-hidden rounded-full bg-romz-red p-2 shadow-[0_12px_28px_rgba(250,1,43,0.22)] transition sm:size-28 ${
-                  active ? 'ring-4 ring-romz-red/15' : 'group-hover:scale-[1.04]'
-                }`}
-              >
-                <img
-                  src={card.image}
-                  alt=""
-                  width="112"
-                  height="112"
-                  loading="lazy"
-                  decoding="async"
-                  className="size-20 rounded-full object-cover shadow-lg transition duration-500 group-hover:scale-110 sm:size-24"
-                />
-              </span>
-              <span className="mt-3 max-w-28 font-headline text-sm font-bold leading-tight">
-                {card.label}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-export function MenuPage() {
+export function MenuPage({ page }: { page?: CategoryPage }) {
   const { products, loading, error } = useCatalog()
-  const [category, setCategory] = useState<MenuCategoryFilter>('all')
+  const [params, setParams] = useSearchParams()
+  const selected = params.get('category')
+  const category = page ?? CATEGORY_ORDER.find((slug) => slug === selected) ?? 'all'
   const [query, setQuery] = useState('')
 
+  function chooseCategory(next: MenuCategory) {
+    setParams((previous) => {
+      const updated = new URLSearchParams(previous)
+      if (next === 'all') updated.delete('category')
+      else updated.set('category', next)
+      return updated
+    }, { replace: true, preventScrollReset: true })
+  }
+
   const visibleProducts = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase()
-    return products.filter((product) => {
-      const categoryMatches = category === 'all' || product.categorySlug === category
-      const queryMatches =
-        normalizedQuery.length === 0 ||
-        `${product.name} ${product.description} ${product.categoryName}`
-          .toLowerCase()
-          .includes(normalizedQuery)
-      return categoryMatches && queryMatches
-    })
-  }, [category, products, query])
+    const term = query.trim().toLowerCase()
+    return products.filter((product) =>
+      (category === 'all' || product.categorySlug === category ||
+        (page === 'desserts' && product.slug === 'ice-cream-two-scoops')) &&
+      `${product.name} ${product.description} ${product.categoryName}`.toLowerCase().includes(term),
+    )
+  }, [category, page, products, query])
 
   const siteOrigin = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, '')
-  const canonicalUrl = `${siteOrigin}/menu`
+  const canonicalUrl = siteOrigin + (page ? categoryPaths[page] : '/menu')
+  const pageTitle = page ? categoryDetails[page].title : 'ROMZ Menu | Ice Cream, Gelato & Fast Food in Bamenda'
+  const description = page ? categoryDetails[page].description : 'Browse ROMZ ice cream, gelato, burgers, crispy chicken, wraps, milkshakes and desserts. Add your favourites and order on WhatsApp.'
   const itemListSchema = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'ROMZ Menu',
+    name: page ? categories[page] : 'ROMZ Menu',
     numberOfItems: visibleProducts.length,
     itemListElement: visibleProducts.map((product, index) => ({
       '@type': 'ListItem',
@@ -221,90 +156,84 @@ export function MenuPage() {
   return (
     <SiteChrome brandName="ROMZ">
       <Helmet>
-        <title>ROMZ Menu | Ice Cream, Gelato & Fast Food in Bamenda</title>
-        <meta
-          name="description"
-          content="Browse ROMZ ice cream, gelato, burgers, crispy chicken, wraps, milkshakes and desserts. Add your favourites and order on WhatsApp."
-        />
+        <title>{pageTitle}</title>
+        <meta name="description" content={description} />
         <link rel="canonical" href={canonicalUrl} />
-        <meta property="og:title" content="ROMZ Menu | Bamenda" />
-        <meta property="og:description" content="Browse the full ROMZ menu and order your favourites in a few taps." />
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={description} />
         <meta property="og:type" content="website" />
         <meta property="og:url" content={canonicalUrl} />
         <script type="application/ld+json">{JSON.stringify(itemListSchema)}</script>
       </Helmet>
 
-      <section className="overflow-hidden rounded-[2rem] border border-gray-200 bg-white shadow-[0_10px_35px_rgba(26,26,26,0.06)]">
-        <Link to="/offers/world-cup-package" aria-label="View World Cup Package offer" className="block transition hover:opacity-95">
-          <img
-            src="/optimized/promo-world-cup-package-corrected.webp"
-            alt="ROMZ World Cup Package offer with milky popcorn, milkshakes and ice cream"
-            width="1600"
-            height="382"
-            className="w-full"
-            fetchPriority="high"
-          />
-        </Link>
-      </section>
-
-      <CategoryCarousel category={category} onSelect={setCategory} />
-
-      <section aria-label="Menu search" className="sticky top-[105px] z-30 -mx-4 mt-6 border-y border-gray-100 bg-white/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-romz-text-gray">
-              Now browsing
-            </p>
-            <p className="truncate font-headline text-sm font-bold text-romz-text-dark">
-              {category === 'all' ? 'Everything on the menu' : CATEGORY_LABELS[category]}
-            </p>
+      <div className="romz-menu">
+        <div className="romz-menu-heading">
+          <div>
+            <h1 className="font-headline">{page ? categories[page] : 'Our menu'}</h1>
+            {page && <p className="mt-2 max-w-lg text-sm text-romz-text-gray sm:text-base">{description}</p>}
           </div>
-
-          <label className="relative block lg:w-72">
+          <label className="romz-menu-search">
+            <Search size={18} aria-hidden="true" />
             <span className="sr-only">Search the ROMZ menu</span>
-            <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-romz-text-gray" size={16} />
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search burgers, gelato…"
-              className="h-11 w-full rounded-full border border-gray-200 bg-white pl-11 pr-4 text-sm outline-none transition focus:border-romz-red focus:ring-2 focus:ring-romz-red/15"
+              placeholder="Search the menu"
             />
           </label>
         </div>
-      </section>
 
-      <div className="mt-8 flex items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-romz-text-gray">Current selection</p>
-          <h2 className="mt-1 font-headline text-2xl font-bold text-romz-text-dark">
-            {category === 'all' ? 'Everything on the menu' : CATEGORY_LABELS[category]}
-          </h2>
+        {page ? (
+          <nav className="romz-menu-categories" aria-label="Menu categories">
+            {(['all', ...CATEGORY_ORDER] as const).map((slug) => (
+              <Link key={slug} to={categoryPaths[slug]} aria-current={category === slug ? 'page' : undefined}>
+                {categories[slug]}
+              </Link>
+            ))}
+          </nav>
+        ) : <div className="romz-menu-categories" role="group" aria-label="Filter by category">
+          {(['all', ...CATEGORY_ORDER] as const).map((slug) => (
+            <button key={slug} type="button" aria-pressed={category === slug} onClick={() => chooseCategory(slug)}>
+              {categories[slug]}
+            </button>
+          ))}
+        </div>}
+
+        <div className="romz-menu-results">
+          <p role="status">
+            {loading ? 'Updating menu…' : `${visibleProducts.length} item${visibleProducts.length === 1 ? '' : 's'}`}
+          </p>
+          <Link to="/offers">Combo offers <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
-        <span className="font-mono text-xs text-romz-text-gray" aria-live="polite">
-          {loading ? 'Updating…' : `${visibleProducts.length} item${visibleProducts.length === 1 ? '' : 's'}`}
-        </span>
+        {error && (
+          <p className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+            Showing the saved ROMZ menu while live updates are unavailable.
+          </p>
+        )}
+
+        {visibleProducts.length > 0 ? (
+          <div
+            id={page === 'quick-bites' ? 'food-combos' : undefined}
+            className={page && visibleProducts.length === 1 ? 'romz-menu-single' : 'romz-menu-grid'}
+          >
+            {visibleProducts.map((product, index) => (
+              <ProductCard key={product.id} product={product} priority={index < 3}
+                cartId={page ? categoryCartIds[product.slug] : undefined} />
+            ))}
+          </div>
+        ) : (
+          <section className="romz-menu-empty">
+            <h2 className="font-headline text-2xl font-bold">No items found</h2>
+            <p>Try another search or category.</p>
+            {page && !query ? <Link className="romz-menu-action" to="/menu">Browse full menu</Link> : (
+              <button type="button" className="romz-menu-action" onClick={() => { setQuery(''); if (!page) chooseCategory('all') }}>
+                Reset filters
+              </button>
+            )}
+          </section>
+        )}
       </div>
-
-      {error && (
-        <p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-xs text-amber-900" role="status">
-          Live menu updates are temporarily unavailable; showing the saved ROMZ menu.
-        </p>
-      )}
-
-      {visibleProducts.length > 0 ? (
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {visibleProducts.map((product) => <ProductCard key={product.id} product={product} />)}
-        </div>
-      ) : (
-        <div className="mt-6 rounded-3xl border border-dashed border-gray-300 px-6 py-16 text-center">
-          <h2 className="font-headline text-xl font-bold">No treats found</h2>
-          <p className="mt-2 text-sm text-romz-text-gray">Try a different search or category.</p>
-          <button type="button" onClick={() => { setQuery(''); setCategory('all') }} className="btn-outline-blue mt-5 px-5 py-2.5 text-xs">
-            Reset filters
-          </button>
-        </div>
-      )}
     </SiteChrome>
   )
 }

@@ -1,0 +1,148 @@
+.romz-menu {
+  @apply min-w-0 text-romz-text-dark;
+}
+
+.romz-menu-heading {
+  @apply flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between;
+}
+
+.romz-menu-heading h1 {
+  @apply text-5xl font-extrabold uppercase leading-none sm:text-6xl;
+}
+
+.romz-menu-search {
+  @apply flex min-h-12 items-center gap-3 rounded-full border border-gray-300 bg-white px-4 text-romz-text-gray sm:w-80;
+}
+
+.romz-menu-search:focus-within {
+  @apply border-romz-red ring-2 ring-romz-red/25;
+}
+
+.romz-menu-search input {
+  @apply min-w-0 flex-1 bg-transparent py-2.5 text-base text-romz-text-dark outline-none;
+}
+
+.romz-menu-categories {
+  @apply mt-5 flex gap-2 overflow-x-auto px-1 py-1;
+  scrollbar-width: thin;
+  scroll-padding-inline: 0.25rem;
+}
+
+.romz-menu-categories button,
+.romz-menu-categories a {
+  @apply inline-flex min-h-11 shrink-0 items-center rounded-full border border-gray-200 bg-white px-4 text-sm font-bold text-romz-text-dark;
+}
+
+.romz-menu-categories button[aria-pressed='true'],
+.romz-menu-categories a[aria-current='page'] {
+  @apply border-romz-red bg-romz-red text-white;
+}
+
+.romz-menu button:focus-visible,
+.romz-menu a:focus-visible {
+  @apply outline outline-2 outline-offset-2 outline-romz-red;
+}
+
+.romz-menu-results {
+  @apply mt-3 flex flex-wrap items-center justify-between gap-x-4 border-t border-gray-200 py-2 text-sm text-romz-text-gray;
+}
+
+.romz-menu-results a {
+  @apply inline-flex min-h-11 items-center gap-2 font-semibold text-romz-red hover:underline;
+}
+
+.romz-menu-grid {
+  @apply grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4;
+}
+
+.romz-menu-single {
+  @apply max-w-4xl;
+}
+
+.romz-menu-single .romz-menu-card {
+  @apply grid grid-cols-1 sm:grid-cols-2;
+}
+
+.romz-menu-single .romz-menu-photo {
+  @apply aspect-[3/2] bg-romz-red/5;
+}
+
+.romz-menu-single .romz-menu-card-body {
+  @apply justify-center p-5 sm:p-8;
+}
+
+.romz-menu-single h2 {
+  @apply text-3xl sm:text-4xl;
+}
+
+.romz-menu-single .romz-menu-card-order {
+  @apply mt-3 justify-start gap-4;
+}
+
+.romz-menu-card {
+  @apply flex min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white;
+}
+
+.romz-menu-photo {
+  @apply aspect-[4/3] overflow-hidden bg-gray-50;
+}
+
+.romz-menu-photo img {
+  @apply h-full w-full object-contain;
+}
+
+.romz-menu-card-body {
+  @apply flex min-w-0 flex-1 flex-col items-start px-3 pb-3 pt-3 sm:p-4;
+}
+
+.romz-menu-badge {
+  @apply mb-1 text-xs font-bold text-romz-red;
+}
+
+.romz-menu-card h2 {
+  @apply text-xl font-extrabold leading-[1.02] sm:text-2xl;
+  overflow-wrap: anywhere;
+}
+
+.romz-menu-description {
+  @apply mb-2 mt-2 text-[13px] leading-snug text-romz-text-gray sm:text-sm;
+}
+
+.romz-menu-card-order {
+  @apply mt-auto flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-2;
+}
+
+.romz-menu-price {
+  @apply text-sm font-bold tabular-nums text-romz-text-dark;
+}
+
+.romz-menu-price span {
+  @apply font-normal text-romz-text-gray;
+}
+
+.romz-menu-action {
+  @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-romz-red px-3 text-sm font-bold text-white hover:bg-romz-red-dark;
+}
+
+.romz-menu-empty {
+  @apply rounded-2xl border border-gray-200 px-5 py-12 text-center;
+}
+
+.romz-menu-empty p {
+  @apply mb-4 mt-2 text-sm text-romz-text-gray;
+}
+
+@media (max-width: 359px) {
+  .romz-menu-grid {
+    @apply grid-cols-1;
+  }
+
+  .romz-menu-card {
+    display: grid;
+    grid-template-columns: 30% minmax(0, 1fr);
+  }
+
+  .romz-menu-photo {
+    @apply aspect-auto;
+  }
+}

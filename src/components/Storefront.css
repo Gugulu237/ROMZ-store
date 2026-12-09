@@ -1,0 +1,95 @@
+.store-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  --brand-red: #fa012b;
+  --action-red: #be112c;
+  --rule: #e7e3e3;
+}
+.store-width { width: min(calc(100% - 2rem), 72rem); margin-inline: auto; }
+.store-shell :where(a, button, summary):focus-visible { outline: 3px solid #a1162e; outline-offset: 3px; }
+.store-skip { position: fixed; z-index: 70; top: -5rem; left: 1rem; padding: .8rem; background: white; }
+.store-skip:focus { top: .25rem; }
+.store-header { position: sticky; top: 0; z-index: 40; background: #fff; border-bottom: 1px solid var(--rule); }
+.store-header-row { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.store-wordmark { display: block; width: auto; height: 43px; }
+.store-header-actions, .store-nav, .store-socials { display: flex; align-items: center; gap: .45rem; }
+.store-nav, .store-bag-label { display: none; }
+.store-header-actions button { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-width: 44px; min-height: 44px; border-radius: .8rem; }
+.store-bag { position: relative; background: #fff1f3; color: var(--action-red); padding-inline: .7rem; }
+.store-count { display: grid; place-items: center; min-width: 1.2rem; height: 1.2rem; background: var(--action-red); color: white; padding: 0 .22rem; border-radius: 100px; font-size: .68rem; font-weight: 800; }
+.store-mobile-nav { position: absolute; top: 100%; inset-inline: 0; display: grid; max-height: calc(100dvh - 64px); overflow-y: auto; background: white; border-bottom: 1px solid var(--rule); padding: .5rem 1rem; box-shadow: 0 10px 16px #35101912; }
+.store-mobile-nav[hidden] { display: none; }
+.store-mobile-categories { display: flex; flex-wrap: wrap; gap: .15rem .45rem; padding-block: .35rem; border-top: 1px solid var(--rule); }
+.store-mobile-categories a { font-size: .85rem; color: var(--action-red); }
+.store-mobile-nav a, .store-nav a { display: flex; align-items: center; min-height: 44px; padding: .65rem .9rem; border-radius: .55rem; font-weight: 600; }
+.store-mobile-nav a[aria-current], .store-nav a[aria-current] { background: #fff1f3; color: var(--action-red); }
+.store-content { flex: 1; padding-block: 1rem 3rem; }
+.store-content:focus { outline: none; }
+.store-footer { background: #a1162e; color: #fff; }
+.store-footer-row { padding-block: 1.6rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem 2rem; }
+.store-footer nav { display: flex; flex-wrap: wrap; gap: 0 1.3rem; }
+.store-footer nav a, .store-socials a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: .9rem; }
+.store-socials a { width: 44px; justify-content: center; border: 1px solid #ffffff56; border-radius: 50%; }
+.store-footer a:hover, .store-secondary:hover { text-decoration: underline; }
+.store-footer a:focus-visible, .store-hero a:focus-visible { outline-color: white; }
+.store-hero { position: relative; isolation: isolate; display: grid; overflow: hidden; align-items: center; color: white; background: linear-gradient(155deg, var(--brand-red) 15%, #c50b31 90%); border-radius: 1.25rem; }
+.store-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .07; background: url('/brand/doodles.webp') right center / 40rem auto repeat; }
+.store-hero-copy { position: relative; z-index: 1; padding: 1.4rem; }
+.store-hero h1, .store-title { text-transform: uppercase; font-weight: 800; letter-spacing: -.03em; line-height: .93; }
+.store-hero h1 { font-size: clamp(3.3rem, 9vw, 6.6rem); }
+.store-hero p { margin-top: .85rem; max-width: 28rem; font-size: 1rem; line-height: 1.45; font-weight: 600; }
+.store-hero .store-hero-price { margin-top: .2rem; font-weight: 800; }
+.store-hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1rem; margin-top: 1.2rem; }
+.store-primary, .store-secondary { display: inline-flex; justify-content: center; align-items: center; gap: .65rem; min-height: 46px; font-weight: 800; }
+.store-primary { background: white; color: var(--action-red); border-radius: .75rem; padding-inline: 1.1rem; }
+.store-primary:hover { background: #fff0f2; }
+.store-secondary { text-decoration: underline; text-underline-offset: 4px; }
+.store-hero-photo { position: relative; isolation: isolate; display: grid; place-items: center; grid-row: 1; height: clamp(11.25rem, 50vw, 17rem); overflow: hidden; }
+.store-hero-photo::before { content: ''; position: absolute; z-index: -1; aspect-ratio: 1; width: 78%; max-width: 28rem; background: #be112c; border-radius: 50%; }
+.store-hero-photo img { position: absolute; inset: 0; margin: auto; height: 100%; width: 100%; object-fit: contain; transform: rotate(7deg); filter: drop-shadow(.2rem .7rem .55rem #6d0f2644); }
+.store-section { margin-top: clamp(1.8rem, 4vw, 3.2rem); }
+.store-title { font-size: clamp(2rem, 4vw, 3.25rem); }
+.store-categories, .store-packs, .store-branches { display: grid; gap: .65rem; margin-top: 1rem; }
+.store-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.store-categories a, .store-branches button { display: flex; align-items: center; gap: .65rem; border: 1px solid var(--rule); border-radius: .8rem; padding: .8rem .75rem; min-height: 3.5rem; background: white; font-size: .92rem; font-weight: 700; }
+.store-categories a > svg:first-child, .store-branches button > svg:first-child { flex-shrink: 0; color: var(--action-red); }
+.store-categories a > svg:last-child, .store-branches button > svg:last-child, .store-pack > svg { margin-left: auto; flex-shrink: 0; }
+.store-pack { display: flex; min-width: 0; align-items: center; gap: .8rem; padding: .6rem .9rem .6rem .6rem; border: 1px solid var(--rule); border-radius: 1rem; background: #fff; }
+.store-pack img { width: 4.4rem; height: 4.4rem; flex-shrink: 0; object-fit: contain; background: #fff2f2; border-radius: .7rem; }
+.store-pack h3 { font-weight: 750; line-height: 1.2; }
+.store-pack span { display: block; font-size: .88rem; margin-top: .3rem; color: var(--action-red); font-weight: 650; }
+.store-categories a:hover, .store-pack:hover, .store-branches button:hover { border-color: var(--action-red); }
+.store-section-top > :is(button, a), .store-delivery { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; color: var(--action-red); font-weight: 700; font-size: .9rem; cursor: pointer; }
+.store-locations { border-top: 1px solid var(--rule); padding-top: 1.6rem; }
+.store-section-top { display: flex; align-items: center; justify-content: space-between; gap: .75rem 1rem; flex-wrap: wrap; }
+.store-branches button { text-align: left; }
+.store-branches small { display: block; color: #63575a; font-size: .8rem; font-weight: 500; }
+.store-delivery { margin-top: .5rem; }
+@media (max-width: 374px) {
+  .store-categories a { gap: .45rem; padding-inline: .55rem; }
+  .store-categories a > svg:last-child { display: none; }
+}
+@media (min-width: 600px) {
+  .store-width { width: min(calc(100% - 3.5rem), 72rem); }
+  .store-content { padding-top: 1.5rem; }
+  .store-hero { grid-template-columns: 1.12fr 1fr; min-height: clamp(18rem, 31vw, 23rem); }
+  .store-hero-copy { padding: clamp(1.75rem, 3.9vw, 3.5rem); }
+  .store-hero h1 { font-size: clamp(2.7rem, 6.3vw, 5rem); }
+  .store-hero-photo { grid-column: 2; grid-row: 1; height: 100%; }
+  .store-hero-photo img { height: 98%; }
+  .store-hero-photo::before { width: 88%; }
+  .store-categories { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .store-pack img { width: 4.1rem; height: 4.1rem; }
+  .store-branches { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (min-width: 820px) {
+  .store-header-row { min-height: 75px; }
+  .store-nav { display: flex; gap: .1rem; font-size: .92rem; }
+  .store-header-actions .store-menu-toggle, .store-mobile-nav { display: none; }
+  .store-bag-label { display: inline; }
+  .store-header-actions .store-bag { background: var(--action-red); color: white; font-weight: 700; padding-inline: 1rem; }
+  .store-count { background: white; color: var(--action-red); }
+  .store-packs { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .store-categories a, .store-branches button { padding: 1rem; }
+}

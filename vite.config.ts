@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { PARTY_OFFERS } from './src/data/offers'
 
 function seoArtifacts(siteUrl?: string): Plugin {
   return {
@@ -8,7 +9,10 @@ function seoArtifacts(siteUrl?: string): Plugin {
     generateBundle() {
       if (!siteUrl) return
       const origin = siteUrl.replace(/\/$/, '')
-      const routes = ['/', '/menu', '/ice-creams', '/gelatos', '/quickbites', '/desserts', '/experience', '/contact']
+      const routes = [
+        '/', '/menu', '/ice-creams', '/gelatos', '/quickbites', '/desserts', '/experience', '/contact', '/offers',
+        ...PARTY_OFFERS.map((offer) => `/offers/${offer.slug}`),
+      ]
       const sitemap = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -93,17 +97,17 @@ export default defineConfig(({ mode }) => {
         scope: '/',
         icons: [
           {
-            src: '/favicon.png',
+            src: '/brand/app-icon-192.png',
             sizes: '192x192',
             type: 'image/png',
           },
           {
-            src: '/favicon.png',
+            src: '/brand/app-icon-512.png',
             sizes: '512x512',
             type: 'image/png',
           },
           {
-            src: '/favicon.png',
+            src: '/brand/app-icon-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
