@@ -1,364 +1,199 @@
-import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { X, ShoppingBag } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { useCart, formatXaf, cartTotalXaf } from '../store/cart'
-import { buildWhatsAppLink } from '../lib/whatsapp'
+import { useEffect, useRef, useState } from 'react'
+import { Helmet } from 'react-helmet-async'
+import { Link, Navigate } from 'react-router-dom'
+import { MessageCircle, Minus, Plus } from 'lucide-react'
+import { FALLBACK_PRODUCTS } from '../data/catalog'
+import { cartTotalXaf, formatXaf, useCart } from '../store/cart'
+import './CartDrawer.css'
 
 const BRANCHES = [
   { name: 'S-Bend Mile 3', phone: '237682299735' },
   { name: 'Sonac Street', phone: '237650381612' },
 ]
 
-const LEGACY_BRANCH_PHONE_MAP: Record<string, string> = {
-  '00237682299735': '237682299735',
-  '00237650381612': '237650381612',
+type Mode = 'venue' | 'delivery'
+type ContactDraft = { name: string; phone: string; mobileMoney: boolean }
+
+// Keep contact fields while the customer visits the branch selector in this app session.
+let contactDraft: ContactDraft = { name: '', phone: '', mobileMoney: false }
+
+function OrderBar({ amount, children }: { amount: string; children: React.ReactNode }) {
+  return (
+    <div className="order-action-bar">
+      <div className="order-action-inner"><strong>{amount}</strong>{children}</div>
+    </div>
+  )
 }
 
-export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const lines = useCart((s) => s.lines)
-  const add = useCart((s) => s.add)
-  const dec = useCart((s) => s.dec)
-  const remove = useCart((s) => s.remove)
-  const clear = useCart((s) => s.clear)
-  const mode = useCart((s) => s.orderMode)
-  const setMode = useCart((s) => s.setOrderMode)
-  const address = useCart((s) => s.prefilledAddress)
-  const setAddress = useCart((s) => s.setPrefilledAddress)
-  const storedBranchPhone = useCart((s) => s.selectedBranchPhone)
-  const total = cartTotalXaf(lines)
-
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
-
-  const normalizedStoredBranchPhone = LEGACY_BRANCH_PHONE_MAP[storedBranchPhone] ?? storedBranchPhone
-  const preselectedBranch = BRANCHES.find((b) => b.phone === normalizedStoredBranchPhone) ?? null
-  const [payment, setPayment] = useState('Cash on Delivery')
-  const [specialRequest, setSpecialRequest] = useState('')
-  const [branchPickerOpen, setBranchPickerOpen] = useState(false)
-  const [sent, setSent] = useState(false)
-
-  const canSubmit =
-    lines.length > 0 &&
-    name.trim().length > 0 &&
-    phone.trim().length > 0 &&
-    (mode === 'venue' || address.trim().length > 0)
-
-  const sendOrder = (branchPhone: string) => {
-    const linesText = lines
-      .map((l) => {
-        let row = `• ${l.qty}× ${l.item.name} — ${formatXaf(l.item.priceXaf * l.qty)}`
-        if (l.metadata) {
-          if (l.metadata.flavors?.length) row += `\n  Flavors: ${l.metadata.flavors.join(', ')}`
-          if (l.metadata.toppings?.length) row += `\n  Toppings: ${l.metadata.toppings.join(', ')}`
-        }
-        return row
-      })
-      .join('\n\n')
-
-    const modeText = mode === 'delivery' ? `Delivery to: ${address}` : 'Branch pickup'
-
-    const msg = [
-      `🍦 *NEW ORDER — ROMZ*`,
-      `- - - - - - - - - - - - - - -`,
-      ``,
-      `👤 *Customer*`,
-      `   Name: ${name}`,
-      `   Phone: ${phone}`,
-      ``,
-      `🚚 *Order Type*`,
-      `   ${modeText}`,
-      ``,
-      `💳 *Payment*`,
-      `   ${payment}`,
-      ``,
-      `🛒 *Items Ordered*`,
-      linesText,
-      ``,
-      `💰 *Total: ${formatXaf(total)}*`,
-      ...(specialRequest.trim() ? [``, `📝 *Special Request*`, `   ${specialRequest.trim()}`] : []),
-      ``,
-      `- - - - - - - - - - - - - - -`,
-      `Please confirm order. Thank you! 🙏`,
-    ].join('\n')
-
-    const whatsappWindow = window.open(
-      buildWhatsAppLink({ phoneE164: branchPhone, message: msg }),
-      '_blank',
-      'noopener,noreferrer',
-    )
-
-    if (!whatsappWindow) return
-    setSent(true)
-    setBranchPickerOpen(false)
-    window.setTimeout(() => setSent(false), 2500)
-  }
+export function OrderPage() {
+  const { lines, add, dec, orderMode, setOrderMode } = useCart()
+  const count = lines.reduce((sum, line) => sum + line.qty, 0)
+  const subtotal = formatXaf(cartTotalXaf(lines))
+  const checkoutPath = orderMode === 'delivery' ? '/checkout/delivery' : '/checkout/pickup'
 
   return (
-    <AnimatePresence>
-      {open && (
+    <section className="order-page" aria-labelledby="order-heading">
+      <Helmet><title>Your order | ROMZ</title></Helmet>
+      {!count ? (
         <>
-          {/* Backdrop */}
-          <motion.div
-            key="cart-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
-            onClick={onClose}
-          />
-
-          {/* Drawer: bottom sheet on mobile, right panel on desktop */}
-          <motion.div
-            key="cart-drawer"
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', stiffness: 380, damping: 38 }}
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92vh] flex-col rounded-t-3xl bg-white shadow-2xl md:inset-y-0 md:right-0 md:left-auto md:bottom-0 md:w-[420px] md:max-h-none md:rounded-l-3xl md:rounded-tr-none md:rounded-br-none"
-          >
-            {/* Header */}
-            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-5 py-4">
-              <div className="flex items-center gap-2">
-                <ShoppingBag size={18} className="text-romz-red" />
-                <span className="font-headline text-base font-bold text-romz-text-dark">
-                  Your Order
-                </span>
-                {lines.length > 0 && (
-                  <span className="rounded-full bg-romz-red px-2 py-0.5 font-mono text-[10px] text-white">
-                    {lines.reduce((s, l) => s + l.qty, 0)}
-                  </span>
-                )}
-              </div>
-              <button
-                onClick={onClose}
-                aria-label="Close cart"
-                className="flex size-9 items-center justify-center rounded-full border border-gray-200 text-romz-text-dark/50 transition-colors hover:text-romz-red"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {/* Scrollable body */}
-            <div className="flex-1 overflow-y-auto px-5 py-5">
-              {lines.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
-                  <ShoppingBag size={40} className="text-gray-200" />
-                  <p className="text-sm text-romz-text-dark/50">Your order is empty</p>
-                  <Link
-                    to="/menu"
-                    onClick={onClose}
-                    className="btn-blue px-6 py-2.5 text-sm"
-                  >
-                    Browse Menu →
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-5">
-                  {/* Cart lines */}
-                  <div className="space-y-2">
-                    {lines.map((l) => (
-                      <div
-                        key={l.item.id}
-                        className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50 px-4 py-3"
-                      >
-                        <div className="flex-1 min-w-0">
-                          <div className="font-headline text-sm font-semibold text-romz-text-dark leading-tight line-clamp-2">
-                            {l.item.name}
-                          </div>
-                          <div className="mt-0.5 font-mono text-[10px] text-romz-red">
-                            {formatXaf(l.item.priceXaf * l.qty)}
-                          </div>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <button
-                            onClick={() => dec(l.item.id)}
-                            className="flex size-7 items-center justify-center rounded-full border border-gray-200 bg-white text-xs text-romz-text-dark/60 hover:text-romz-red transition-colors"
-                          >
-                            −
-                          </button>
-                          <span className="w-5 text-center font-mono text-xs font-semibold text-romz-text-dark">
-                            {l.qty}
-                          </span>
-                          <button
-                            onClick={() => add(l.item)}
-                            className="flex size-7 items-center justify-center rounded-full border border-gray-200 bg-white text-xs text-romz-text-dark/60 hover:text-romz-red transition-colors"
-                          >
-                            +
-                          </button>
-                          <button
-                            onClick={() => remove(l.item.id)}
-                            className="ml-1 flex size-7 items-center justify-center rounded-full border border-romz-red/20 text-xs text-romz-red/50 hover:bg-romz-red/5 hover:text-romz-red transition-colors"
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+          <div className="order-empty">
+            <svg width="88" height="88" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+              <path d="M14 22 L24 44 L34 22 Z" />
+            </svg>
+            <p className="order-tag">Your order</p>
+            <h1 id="order-heading" className="order-display font-headline">Nothing in your order yet</h1>
+            <p className="order-empty-copy">Add a scoop, a pack or a bite from the menu. Your cone fills as you go.</p>
+          </div>
+          <OrderBar amount={subtotal}><Link to="/menu" className="order-btn">Browse menu</Link></OrderBar>
+        </>
+      ) : (
+        <>
+          <p className="order-tag">{count} {count === 1 ? 'item' : 'items'}</p>
+          <h1 id="order-heading" className="order-display font-headline">Your order</h1>
+          <ul className="order-lines">
+            {lines.map(({ item, qty, metadata }) => {
+              const title = metadata?.server || item.name
+              const extras = [...(metadata?.flavors ?? []), ...(metadata?.toppings ?? [])]
+              const fallback = FALLBACK_PRODUCTS.find((product) => product.id === (metadata ? 'custom-ice-cream' : item.id))
+              const image = item.imageUrl || fallback?.imageUrl || '/optimized/product-placeholder.webp'
+              return (
+                <li key={item.id}>
+                  <img src={image} alt="" width="64" height="64" />
+                  <div className="order-item">
+                    <h2>{title}</h2>
+                    {extras.length > 0 && <p>{extras.join(' · ')}</p>}
+                    <strong>{formatXaf(item.priceXaf)}</strong>
                   </div>
-
-                  {/* Total */}
-                  <div className="flex items-center justify-between gap-4 rounded-2xl border border-romz-red/15 bg-romz-red/5 px-4 py-3">
-                    <div>
-                      <span className="block font-mono text-[10px] uppercase tracking-widest text-romz-text-dark/60">Total</span>
-                      <span className="font-headline text-base font-bold text-romz-red">{formatXaf(total)}</span>
-                    </div>
-                    <button type="button" onClick={clear} className="text-xs font-semibold text-romz-text-gray underline decoration-gray-300 underline-offset-4 hover:text-romz-red">
-                      Clear order
-                    </button>
+                  <div className="order-stepper">
+                    <button type="button" aria-label={`Decrease quantity of ${title}`} onClick={() => dec(item.id)}><Minus size={17} /></button>
+                    <span aria-label={`Quantity ${qty}`}>{qty}</span>
+                    <button type="button" aria-label={`Increase quantity of ${title}`} onClick={() => add(item)}><Plus size={17} /></button>
                   </div>
-
-                  <div className="h-px bg-gray-100" />
-
-                  {/* Mode toggle */}
-                  <div>
-                    <div className="mb-2 font-mono text-[10px] uppercase tracking-widest text-romz-text-dark/50">
-                      Order type
-                    </div>
-                    <div className="flex rounded-full border border-gray-200 p-1">
-                      {(['delivery', 'venue'] as const).map((m) => (
-                        <button
-                          key={m}
-                          onClick={() => setMode(m)}
-                          className={[
-                            'flex-1 rounded-full py-2 font-headline text-xs font-semibold transition-colors',
-                            mode === m
-                              ? 'bg-romz-red text-white'
-                              : 'text-romz-text-dark/60',
-                          ].join(' ')}
-                        >
-                          {m === 'delivery' ? 'Delivery' : 'Pickup'}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Fields */}
-                  <div className="space-y-3">
-                    <input
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Your name"
-                      aria-label="Your name"
-                      autoComplete="name"
-                      className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50"
-                    />
-                    <input
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="Phone number"
-                      type="tel"
-                      aria-label="Phone number"
-                      autoComplete="tel"
-                      className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50"
-                    />
-                    {mode === 'delivery' && (
-                      <input
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        placeholder="Delivery address (quarter, landmark)"
-                        aria-label="Delivery address"
-                        autoComplete="street-address"
-                        className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50"
-                      />
-                    )}
-                    <div>
-                      <div className="mb-2 font-mono text-[10px] uppercase tracking-widest text-romz-text-dark/50">
-                        Payment
-                      </div>
-                      <select
-                        value={payment}
-                        onChange={(e) => setPayment(e.target.value)}
-                        aria-label="Payment method"
-                        className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-romz-text-dark outline-none focus:border-romz-red/50"
-                      >
-                        <option>Cash on Delivery</option>
-                        <option>Pay at Venue</option>
-                        <option>Mobile Money</option>
-                      </select>
-                    </div>
-                    <div>
-                      <div className="mb-2 font-mono text-[10px] uppercase tracking-widest text-romz-text-dark/50">
-                        Special Request (Optional)
-                      </div>
-                      <textarea
-                        value={specialRequest}
-                        onChange={(e) => setSpecialRequest(e.target.value)}
-                        placeholder="Allergies, extra spicy, no onions, side requests..."
-                        rows={3}
-                        className="w-full resize-none rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-romz-text-dark outline-none placeholder:text-romz-text-dark/35 focus:border-romz-red/50"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Footer */}
-            {lines.length > 0 && (
-              <div className="shrink-0 border-t border-gray-100 bg-white px-5 py-4">
-                <div className="relative">
-                  <button
-                    disabled={!canSubmit}
-                    onClick={() => preselectedBranch ? sendOrder(preselectedBranch.phone) : setBranchPickerOpen((v) => !v)}
-                    className="btn-blue flex w-full items-center justify-between px-5 py-3.5 text-sm disabled:opacity-40"
-                  >
-                    <span>{sent ? 'WhatsApp opened ✓' : 'Continue on WhatsApp'}</span>
-                    <span className="text-xs opacity-70">
-                      {preselectedBranch ? `→ ${preselectedBranch.name}` : 'Pick branch ↑'}
-                    </span>
-                  </button>
-
-                  {preselectedBranch && !sent && canSubmit && (
-                    <button
-                      onClick={() => setBranchPickerOpen((v) => !v)}
-                      className="mt-1.5 w-full text-center font-mono text-[10px] text-romz-text-dark/40 hover:text-romz-red transition-colors"
-                    >
-                      Change branch ↕
-                    </button>
-                  )}
-
-                  <AnimatePresence>
-                    {branchPickerOpen && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 8 }}
-                        className="absolute bottom-full left-0 right-0 mb-2 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl"
-                      >
-                        <div className="border-b border-gray-100 px-4 py-2.5 font-mono text-[9px] uppercase tracking-widest text-romz-text-dark/50">
-                          Select your branch
-                        </div>
-                        {BRANCHES.map((b) => (
-                          <button
-                            key={b.name}
-                            onClick={() => {
-                              setBranchPickerOpen(false)
-                              sendOrder(b.phone)
-                            }}
-                            className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-romz-red/5"
-                          >
-                            <span className="font-headline text-sm font-semibold text-romz-text-dark">
-                              {b.name}
-                            </span>
-                            <span className="font-mono text-[10px] text-romz-red/60">
-                              {preselectedBranch?.phone === b.phone ? '✓ Selected' : 'Select →'}
-                            </span>
-                          </button>
-                        ))}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                <p className="mt-2.5 text-center font-mono text-[10px] text-romz-text-dark/40">
-                  Your order stays saved here until you clear it
-                </p>
-              </div>
-            )}
-          </motion.div>
+                </li>
+              )
+            })}
+          </ul>
+          <div className="order-subtotal"><span>Subtotal</span><strong>{subtotal}</strong></div>
+          <nav className="order-fulfilment" aria-label="Choose order type">
+            <Link to="/checkout/pickup" className="order-btn order-primary" onClick={() => setOrderMode('venue')}>Pick up at a branch</Link>
+            <Link to="/checkout/delivery" className="order-btn order-outline" onClick={() => setOrderMode('delivery')}>Deliver to me instead</Link>
+          </nav>
+          <OrderBar amount={`Subtotal · ${subtotal}`}><Link to={checkoutPath} className="order-btn">Checkout</Link></OrderBar>
         </>
       )}
-    </AnimatePresence>
+    </section>
+  )
+}
+
+export function CheckoutPage({ mode }: { mode: Mode }) {
+  const { lines, setOrderMode, selectedBranchPhone, deliveryDetails, setDeliveryDetails, prefilledAddress, note, setNote } = useCart()
+  const [contact, setContact] = useState(() => contactDraft)
+  const form = useRef<HTMLFormElement>(null)
+  const delivery = mode === 'delivery'
+  const title = delivery ? 'Delivery checkout' : 'Pickup checkout'
+  const branch = BRANCHES.find(({ phone }) => phone === selectedBranchPhone.replace(/^00/, '')) || BRANCHES[0]
+  const details = deliveryDetails || { quarter: '', street: prefilledAddress, landmark: '' }
+  const street = [details.street, details.landmark].filter(Boolean).join(', ')
+  const payments = [delivery ? 'Cash on Delivery' : 'Pay at Venue', 'Mobile Money']
+  const payment = contact.mobileMoney ? payments[1] : payments[0]
+  const subtotal = formatXaf(cartTotalXaf(lines))
+  const hasLines = lines.length > 0
+
+  useEffect(() => { if (hasLines) setOrderMode(mode) }, [hasLines, mode, setOrderMode])
+
+  useEffect(() => {
+    const checkout = form.current
+    if (!checkout) return
+    // WhatsApp accepts the order text. The radio group is only for local payment selection.
+    const keepOrderText = (event: FormDataEvent) => event.formData.delete('payment')
+    checkout.addEventListener('formdata', keepOrderText)
+    return () => checkout.removeEventListener('formdata', keepOrderText)
+  }, [hasLines])
+
+  function updateContact(change: Partial<ContactDraft>) {
+    contactDraft = { ...contact, ...change }
+    setContact(contactDraft)
+  }
+
+  if (!hasLines) return <Navigate to="/order" replace />
+
+  const message = [
+    '*NEW ORDER — ROMZ*',
+    '',
+    `Name: ${contact.name.trim()}`,
+    `Phone: ${contact.phone.trim()}`,
+    delivery ? `Delivery from: ${branch.name}` : `Pickup at: ${branch.name}`,
+    ...(delivery ? [`Quarter: ${details.quarter.trim()}`, `Delivery address: ${street.trim()}`] : []),
+    `Payment: ${payment}`,
+    '',
+    '*Items ordered*',
+    ...lines.map(({ item, qty, metadata }) => [
+      `• ${qty} × ${metadata?.server || item.name} — ${formatXaf(item.priceXaf * qty)}`,
+      metadata?.flavors?.length ? `  Flavours: ${metadata.flavors.join(', ')}` : '',
+      metadata?.toppings?.length ? `  Toppings: ${metadata.toppings.join(', ')}` : '',
+    ].filter(Boolean).join('\n')),
+    '',
+    delivery ? `*Subtotal: ${subtotal} + delivery*` : `*Total: ${subtotal}*`,
+    ...(delivery ? ['Please confirm the delivery fee.'] : []),
+    ...(note.trim() ? [`Note: ${note.trim()}`] : []),
+    'Please confirm my order. Thank you!',
+  ].join('\n')
+
+  return (
+    <section className="order-page order-checkout" aria-labelledby="checkout-heading">
+      <Helmet><title>{title} | ROMZ</title></Helmet>
+      <p className="order-tag">{delivery ? 'Delivery from Bamenda' : 'Pick up at your branch'}</p>
+      <h1 id="checkout-heading" className="order-display font-headline">{title}</h1>
+      <form ref={form} id="romz-checkout" className="order-fields" action={`https://wa.me/${branch.phone}`} method="get" target="_blank" rel="noopener noreferrer"
+        onSubmit={(event) => {
+          const address = event.currentTarget.querySelector<HTMLTextAreaElement>('#order-address')
+          if (address && !address.value.trim()) {
+            event.preventDefault()
+            address.setCustomValidity('Enter your delivery address.')
+            address.reportValidity()
+          }
+        }}>
+        <input type="hidden" name="text" value={message} />
+        <div className="order-branch">
+          <div><p className="order-tag">{delivery ? 'Sent from' : 'Branch'}</p><strong>{branch.name}</strong></div>
+          <Link to={delivery ? '/pickup?returnTo=delivery' : '/pickup'} aria-label="Change branch">Change</Link>
+        </div>
+
+        <label className="order-field"><span className="order-tag">Full name</span>
+          <input required type="text" pattern={'.*\\S.*'} autoComplete="name" value={contact.name} placeholder="Your name"
+            onChange={(event) => updateContact({ name: event.target.value })} />
+        </label>
+        <label className="order-field"><span className="order-tag">Phone</span>
+          <input required type="tel" autoComplete="tel" pattern={String.raw`\+?[0-9](?:[\s\(\)\.\-]*[0-9]){6,14}`} title="Enter a phone number with 7 to 15 digits."
+            placeholder="+237 6" value={contact.phone} onChange={(event) => updateContact({ phone: event.target.value })} />
+        </label>
+        {delivery && <>
+          <label className="order-field"><span className="order-tag">Quarter</span>
+            <input required type="text" pattern={'.*\\S.*'} autoComplete="address-level3" placeholder="Quarter, Bamenda"
+              value={details.quarter} onChange={(event) => setDeliveryDetails({ ...details, quarter: event.target.value })} />
+          </label>
+          <label className="order-field"><span className="order-tag" id="order-address-label">Delivery address</span>
+            <textarea required id="order-address" aria-labelledby="order-address-label" autoComplete="street-address" rows={2} placeholder="House, street, landmark" value={street}
+              onChange={(event) => { event.currentTarget.setCustomValidity(''); setDeliveryDetails({ ...details, street: event.target.value, landmark: '' }) }} />
+          </label>
+        </>}
+        <fieldset className="order-payments">
+          <legend className="order-tag">Payment</legend>
+          {payments.map((option) => <label key={option}>
+            <input type="radio" name="payment" value={option} checked={payment === option}
+              onChange={() => updateContact({ mobileMoney: option === 'Mobile Money' })} />
+            {option}
+          </label>)}
+        </fieldset>
+        <label className="order-field"><span className="order-tag" id="order-note-label">Note (optional)</span>
+          <textarea aria-labelledby="order-note-label" rows={delivery ? 2 : 3} value={note} placeholder={delivery ? 'Ring the bell twice' : 'Extra sprinkles, no nuts'}
+            onChange={(event) => setNote(event.target.value)} />
+        </label>
+        {delivery && <p className="order-tag">Delivery fee confirmed on WhatsApp</p>}
+      </form>
+      <OrderBar amount={delivery ? `${subtotal} + delivery` : subtotal}>
+        <button type="submit" form="romz-checkout" className="order-btn"><MessageCircle size={19} aria-hidden="true" />Send on WhatsApp</button>
+      </OrderBar>
+    </section>
   )
 }

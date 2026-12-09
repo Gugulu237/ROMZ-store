@@ -42,7 +42,7 @@ Almost the entire app — routes, every page component (`Home`, `IceCreamsPage`,
 ### State (Zustand)
 
 - **`store/cart.ts`** (`useCart`) — cart lines, `orderMode` (`'delivery' | 'venue'`), `prefilledAddress` (set by the delivery-address modal's geocoding), `selectedBranchPhone` (set when a branch pin is tapped — pre-selects the WhatsApp recipient). In-memory only, no persistence; `addCustom` builds a deterministic combo ID from server/flavors/toppings so identical custom builds stack. `formatXaf`/`cartTotalXaf` are the money helpers (XAF, `fr-FR` locale).
-- **`store/admin.ts`** (`useAdmin`) — persisted via `zustand/middleware` `persist` to localStorage key `romz-admin`. Holds `menu`, `events`, `vipInbox`, gated by a hardcoded passcode (`'2023'`) in `login`. Seed data in `seed()` is the source of truth for default menu/events.
+- **`store/admin.ts`** (`useAdmin`) stores menu changes, combo pack settings, events and VIP requests on the current device under `romz-admin`. First use sets a device passcode. The store persists a salted verifier and keeps the signed-in session in memory.
 
 ### Ordering flow
 
